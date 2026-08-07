@@ -1,0 +1,272 @@
+{
+  "template_name": "TEN Capital Investor Analyst One-Pager",
+  "template_version": "1.0",
+  "description": "Canonical structure for every report the generator produces. Field order, zone assignment, length budgets and analysis guidance are read from this file at runtime — edit here rather than in code.",
+
+  "document": {
+    "page_size": "letter",
+    "orientation": "portrait",
+    "margin_in": 0.5,
+    "max_pages": 1,
+    "title_pattern": "{company_name} — Analyst Report",
+    "filename_pattern": "{company_slug}_analyst_report.pdf",
+    "missing_marker": "[DATA NOT FOUND]"
+  },
+
+  "fixed_fields": [
+    {
+      "key": "firm_name",
+      "label": "Firm",
+      "source": "config.FIRM_NAME",
+      "note": "Not analyzed. Printed in the header band and the footer disclaimer line."
+    },
+    {
+      "key": "analyst",
+      "label": "Analyst",
+      "source": "config.ANALYST",
+      "note": "Not analyzed. Printed bottom-right of the header band."
+    },
+    {
+      "key": "report_date",
+      "label": "Date",
+      "source": "run date",
+      "note": "Not analyzed. Printed top-right of the header band as DD Month YYYY."
+    },
+    {
+      "key": "logo",
+      "label": "Company logo",
+      "source": "first qualifying image on slides 1-2 of the source deck",
+      "note": "Not analyzed. Placed on a white chip at the left of the header band; omitted if none is found."
+    },
+    {
+      "key": "disclaimer",
+      "label": "Disclaimer",
+      "source": "config.DISCLAIMER",
+      "note": "Not analyzed. Fixed text at the foot of the commentary band."
+    }
+  ],
+
+  "zones": [
+    {
+      "id": "header",
+      "label": "Header band",
+      "placement": "full width, top",
+      "style": "navy band, white and pale-blue type"
+    },
+    {
+      "id": "left",
+      "label": "Left column",
+      "placement": "left half of the body",
+      "style": "navy small-caps heading, hairline rule, body prose"
+    },
+    {
+      "id": "right",
+      "label": "Right column",
+      "placement": "right half of the body",
+      "style": "navy small-caps heading, hairline rule, body prose"
+    },
+    {
+      "id": "footer",
+      "label": "Commentary band",
+      "placement": "full width, bottom",
+      "style": "light grey band with a navy top rule, bulleted"
+    }
+  ],
+
+  "fields": [
+    {
+      "key": "company_name",
+      "label": "Company Name",
+      "zone": "header",
+      "type": "text",
+      "max_words": 10,
+      "required": true,
+      "placeholder": "{{COMPANY LEGAL OR TRADING NAME}}",
+      "guidance": "Legal or trading name of the company exactly as written in the deck.",
+      "source_hint": "Cover slide, footer of the deck, or the legal/disclaimer slide."
+    },
+    {
+      "key": "sector",
+      "label": "Sector",
+      "zone": "header",
+      "type": "text",
+      "max_words": 12,
+      "required": true,
+      "placeholder": "{{SECTOR}} / {{SUB-SECTOR}}",
+      "guidance": "Sector and sub-sector, formatted 'Sector / Sub-sector'.",
+      "source_hint": "Positioning or 'what we do' slide; inferred from the described product category."
+    },
+    {
+      "key": "stage",
+      "label": "Stage",
+      "zone": "header",
+      "type": "text",
+      "max_words": 8,
+      "required": true,
+      "placeholder": "{{FINANCING STAGE}}",
+      "guidance": "Financing stage, e.g. 'Pre-seed', 'Seed (convertible note)', 'Series A'.",
+      "source_hint": "The ask / raise slide, or the deal terms slide."
+    },
+
+    {
+      "key": "investment_thesis",
+      "label": "Investment Thesis",
+      "zone": "left",
+      "type": "text",
+      "max_words": 60,
+      "required": true,
+      "placeholder": "{{2-3 SENTENCE BULL CASE: the core value proposition, the market it unlocks, and the single strongest piece of evidence the deck offers.}}",
+      "guidance": "Two to three sentences of bull case drawn from the deck's core value proposition.",
+      "source_hint": "Opening hook, positioning statement, and the strongest validation slide."
+    },
+    {
+      "key": "business_overview",
+      "label": "Business Overview",
+      "zone": "left",
+      "type": "text",
+      "max_words": 55,
+      "required": true,
+      "placeholder": "{{WHAT THE COMPANY DOES, THE MARKET IT SERVES, AND ITS CURRENT STAGE}}",
+      "guidance": "What the company does, the market it serves, and its stage.",
+      "source_hint": "Problem, solution and product slides."
+    },
+    {
+      "key": "market_opportunity",
+      "label": "Market Opportunity",
+      "zone": "left",
+      "type": "text",
+      "max_words": 55,
+      "required": true,
+      "placeholder": "{{TAM: $X (source, year). SAM: $X (basis). SOM: $X (penetration assumption).}}",
+      "guidance": "TAM / SAM / SOM figures quoted verbatim from the deck, with their stated basis and source.",
+      "source_hint": "Market sizing slide. Quote figures verbatim; never substitute outside market data."
+    },
+    {
+      "key": "financial_snapshot",
+      "label": "Financial Snapshot",
+      "zone": "left",
+      "type": "text",
+      "max_words": 50,
+      "required": true,
+      "placeholder": "{{REVENUE / ARR, BURN RATE, RUNWAY, MARGINS — whatever is disclosed, verbatim}}",
+      "guidance": "Revenue, ARR, burn, runway, margins — whatever is disclosed, verbatim.",
+      "source_hint": "Financials, projections, or use-of-funds slides."
+    },
+    {
+      "key": "key_metrics",
+      "label": "Key Metrics / KPIs",
+      "zone": "left",
+      "type": "text",
+      "max_words": 50,
+      "required": true,
+      "placeholder": "{{TRACTION: users, customers, growth rate, retention, NPS, pilots, grants, clinical or technical validation}}",
+      "guidance": "Traction: users, customers, growth rate, NPS, retention, pilots, grants, validation data.",
+      "source_hint": "Traction slide, validation data, non-dilutive funding and awards."
+    },
+
+    {
+      "key": "team",
+      "label": "Team",
+      "zone": "right",
+      "type": "text",
+      "max_words": 55,
+      "required": true,
+      "placeholder": "{{FOUNDER NAME, ROLE — credential. FOUNDER NAME, ROLE — credential.}}",
+      "guidance": "Founders and key executives with brief credentials.",
+      "source_hint": "Team slide, advisory board, named key execution partners."
+    },
+    {
+      "key": "competitive_landscape",
+      "label": "Competitive Landscape",
+      "zone": "right",
+      "type": "text",
+      "max_words": 55,
+      "required": true,
+      "placeholder": "{{NAMED COMPETITORS AND THE STATED BASIS OF DIFFERENTIATION}}",
+      "guidance": "Named competitors and the stated differentiation.",
+      "source_hint": "Competition matrix, differentiation or IP/defensibility slide."
+    },
+    {
+      "key": "use_of_funds",
+      "label": "Use of Funds",
+      "zone": "right",
+      "type": "text",
+      "max_words": 45,
+      "required": true,
+      "placeholder": "{{$X LINE ITEM; $X LINE ITEM; $X LINE ITEM}}",
+      "guidance": "How the raise will be deployed, using the deck's own line items.",
+      "source_hint": "Use of proceeds slide; reconcile against the milestone timeline if one is given."
+    },
+    {
+      "key": "risks",
+      "label": "Risks",
+      "zone": "right",
+      "type": "text",
+      "max_words": 60,
+      "required": true,
+      "min_items": 3,
+      "placeholder": "{{RISK 1: technical or execution. RISK 2: regulatory. RISK 3: commercial or financial. Prefix any risk not stated in the deck with 'Inferred:'.}}",
+      "guidance": "At least three material risks. Where the deck does not state them, infer from what it discloses and mark each inferred risk by beginning it with 'Inferred:'.",
+      "source_hint": "Risk slide if present; otherwise inferred from runway, regulatory pathway, and unaddressed go-to-market questions."
+    },
+    {
+      "key": "valuation_deal_terms",
+      "label": "Valuation / Deal Terms",
+      "zone": "right",
+      "type": "text",
+      "max_words": 45,
+      "required": true,
+      "placeholder": "{{ROUND SIZE, VALUATION OR CAP, INSTRUMENT, DISCOUNT, RATE, MATURITY, AMOUNT COMMITTED, LEAD INVESTOR}}",
+      "guidance": "Round size, valuation or cap, instrument, discount, maturity, amount committed and named lead.",
+      "source_hint": "The ask slide and any deal terms or note summary."
+    },
+
+    {
+      "key": "analyst_commentary",
+      "label": "Analyst Commentary",
+      "zone": "footer",
+      "type": "bullets",
+      "max_words": 110,
+      "min_items": 3,
+      "max_items": 5,
+      "required": true,
+      "placeholder": "- {{OBSERVATION 1 — the strongest asset in the deal and why it de-risks the thesis}}\n- {{OBSERVATION 2 — the central structural or timing issue}}\n- {{OBSERVATION 3 — the largest unaddressed risk}}\n- {{OBSERVATION 4 — what materially improves the profile relative to comparable deals}}\n- {{OBSERVATION 5 — the single item to resolve before advancing}}",
+      "guidance": "Three to five independent analyst observations synthesizing the sections above. One per line, each beginning with '- '.",
+      "source_hint": "Synthesis of the sections above. This is the only zone where analyst judgement, rather than deck content, is expected."
+    }
+  ],
+
+  "rules": [
+    "Populate every field. A field with no support in the source renders the missing marker rather than being dropped.",
+    "Quote every dollar figure, percentage and date verbatim from the source document.",
+    "Do not introduce outside market data, comparables, or company knowledge not present in the source.",
+    "Write plain prose. No markdown headings, bold, or nested bullets — the renderer owns all formatting.",
+    "Respect each field's max_words: the deliverable is a single page and the renderer can shrink type but cannot add space.",
+    "Risks is the sole field where inference is permitted, and every inferred item must be prefixed 'Inferred:'."
+  ],
+
+  "formatting": {
+    "typography": {
+      "family": "Helvetica",
+      "body_pt_range": [6.2, 9.0],
+      "heading_case": "upper",
+      "heading_color": "#0A2342",
+      "body_color": "#1B1F27",
+      "missing_marker_style": "italic, #8A8F98"
+    },
+    "palette": {
+      "navy": "#0A2342",
+      "band": "#F2F4F7",
+      "rule": "#C9D2DE",
+      "muted": "#5A6472"
+    },
+    "geometry_in": {
+      "header_height": 0.95,
+      "commentary_band_min": 1.05,
+      "commentary_band_max": 2.9,
+      "column_gap": 0.22,
+      "band_gap": 0.16
+    },
+    "fit_policy": "The commentary band is sized to its own copy, leftover column space is distributed between sections, and the build is retried at progressively tighter type profiles until the report occupies exactly one page."
+  }
+}

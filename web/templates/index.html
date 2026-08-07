@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ firm }} — Deck to One-Pager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-950: #0B1526;
+    --navy-900: #101E33;
+    --navy-800: #16283F;
+    --navy-700: #1E354F;
+    --coral: #EE5A4E;
+    --coral-soft: #F0776C;
+    --amber: #F3A22A;
+    --teal: #35BEBB;
+    --ink-100: #F3F6FA;
+    --ink-300: #C4D0E0;
+    --ink-500: #7E90A8;
+    --ink-600: #5C6E86;
+    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --display: 'Sora', var(--sans);
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin:0; padding:0;
+    background: var(--navy-950);
+    color: var(--ink-100);
+    font-family: var(--sans);
+    min-height: 100vh;
+  }
+
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 48px 20px;
+    position:relative;
+    overflow-x:hidden;
+  }
+
+  /* ambient tri-color glow, echoing the logo's three figures */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background:
+      radial-gradient(480px 380px at 14% 8%, rgba(238,90,78,0.16), transparent 60%),
+      radial-gradient(480px 380px at 86% 6%, rgba(243,162,42,0.13), transparent 60%),
+      radial-gradient(560px 420px at 50% 100%, rgba(53,190,187,0.14), transparent 60%);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .stage{ position:relative; z-index:1; width:100%; max-width: 620px; }
+
+  /* brand lockup */
+  .brand{ display:flex; align-items:center; gap:12px; margin-bottom: 28px; padding-left: 4px; }
+  .brand-mark{ width:34px; height:34px; flex-shrink:0; }
+  .brand-word{
+    font-family: var(--display); font-weight:800; font-size:15px;
+    letter-spacing:0.04em; line-height:1.15; color: var(--ink-100); text-transform:uppercase;
+  }
+  .brand-word span{
+    display:block; font-weight:600; font-size:10px; letter-spacing:0.22em;
+    color: var(--ink-500); margin-top:2px;
+  }
+
+  .card{
+    background: linear-gradient(180deg, var(--navy-900) 0%, var(--navy-800) 100%);
+    border: 1px solid var(--navy-700);
+    border-radius: 20px;
+    padding: 44px 44px 36px;
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.03);
+    position:relative;
+    overflow:hidden;
+  }
+  /* sits at top:0, not -2px: the card clips its overflow */
+  .card::after{
+    content:""; position:absolute; top:0; left:44px; right:44px; height:2px;
+    background: linear-gradient(90deg, var(--coral), var(--amber), var(--teal));
+    border-radius: 2px;
+  }
+
+  .eyebrow{
+    display:flex; align-items:center; gap:8px;
+    font-family: var(--mono); font-size:11px; letter-spacing:0.14em;
+    text-transform:uppercase; color: var(--teal); margin-bottom:14px;
+  }
+  .eyebrow::before{
+    content:""; width:6px; height:6px; border-radius:50%;
+    background: var(--teal); box-shadow: 0 0 0 3px rgba(53,190,187,0.18);
+  }
+
+  h1{
+    font-family: var(--display); font-size: 28px; font-weight:700; line-height:1.25;
+    margin: 0 0 12px; letter-spacing:-0.01em;
+  }
+  h1 .arrow{ color: var(--ink-500); font-weight:400; margin: 0 4px; }
+  h1 .to{
+    background: linear-gradient(90deg, var(--coral-soft), var(--amber));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  .lede{ color: var(--ink-300); font-size:15px; line-height:1.6; margin: 0 0 28px; max-width: 46ch; }
+
+  /* dropzone */
+  .dropzone{
+    display:block;
+    border: 1.5px dashed var(--navy-700);
+    border-radius: 14px;
+    padding: 34px 24px;
+    text-align:center;
+    cursor:pointer;
+    background: rgba(255,255,255,0.015);
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+  }
+  .dropzone:hover{ border-color: var(--teal); background: rgba(53,190,187,0.05); }
+  .dropzone:active{ transform: scale(0.997); }
+  .dropzone.is-dragging{
+    border-color: var(--teal); border-style:solid;
+    background: rgba(53,190,187,0.09);
+  }
+  .dropzone.has-file{ border-style: solid; border-color: var(--navy-700); padding: 20px; text-align:left; }
+  .file-input:focus-visible + .dropzone-body{ outline: 2px solid var(--teal); outline-offset: 6px; border-radius: 8px; }
+
+  .dropzone-icon{
+    width:38px; height:38px; margin: 0 auto 14px; border-radius: 10px;
+    background: linear-gradient(135deg, rgba(238,90,78,0.16), rgba(243,162,42,0.16));
+    border: 1px solid var(--navy-700);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .dropzone-icon svg{ width:18px; height:18px; }
+  .dropzone-title{ font-size:15px; font-weight:600; color: var(--ink-100); margin-bottom:6px; }
+  .dropzone-sub{ font-family: var(--mono); font-size:11.5px; color: var(--ink-500); letter-spacing:0.01em; }
+  .dropzone-sub b{ color: var(--ink-300); font-weight:500; }
+
+  /* selected-file chip, replaces the prompt once a deck is chosen */
+  .chip{ display:flex; align-items:center; gap:12px; text-align:left; }
+  .chip-icon{
+    width:34px; height:34px; flex-shrink:0; border-radius:9px;
+    background: linear-gradient(135deg, rgba(53,190,187,0.18), rgba(243,162,42,0.14));
+    border: 1px solid var(--navy-700);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .chip-icon svg{ width:16px; height:16px; }
+  .chip-text{ min-width:0; flex:1; }
+  .chip-name{
+    font-size:14px; font-weight:600; color: var(--ink-100);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .chip-meta{ font-family: var(--mono); font-size:11px; color: var(--ink-500); margin-top:3px; }
+  .chip-swap{ font-family: var(--mono); font-size:11px; color: var(--teal); letter-spacing:0.06em; text-transform:uppercase; }
+
+  .file-input{ position:absolute; width:1px; height:1px; opacity:0; }
+
+  /* secondary fields */
+  .fields{ margin-top: 18px; display:grid; gap: 14px; }
+  /* .caption, not `.field label` — the guideline row is itself a <label> and
+     must keep its own display and typography. */
+  .field .caption{
+    display:block; font-family: var(--mono); font-size:10.5px; letter-spacing:0.12em;
+    text-transform:uppercase; color: var(--ink-500); margin-bottom:7px;
+  }
+  .field input[type=text], .field input[type=password]{
+    width:100%; padding: 12px 13px;
+    font-family: var(--sans); font-size:14px; color: var(--ink-100);
+    background: var(--navy-950);
+    border: 1px solid var(--navy-700); border-radius: 10px;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .field input::placeholder{ color: var(--ink-600); }
+  .field input:hover{ border-color: #27415f; }
+  .field input:focus{ outline:none; border-color: var(--teal); background: #0D1A2D; }
+
+  .subfile{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding: 11px 13px;
+    background: var(--navy-950); border:1px solid var(--navy-700); border-radius:10px;
+    cursor:pointer; transition: border-color .15s ease;
+  }
+  .subfile:hover{ border-color: var(--teal); }
+  .subfile-label{ font-size:13.5px; color: var(--ink-300); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .subfile-action{ font-family: var(--mono); font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color: var(--teal); flex-shrink:0; }
+  .subfile input:focus-visible + .subfile-label{ outline:2px solid var(--teal); outline-offset:3px; }
+
+  /* CTA */
+  .cta{
+    width:100%; margin-top: 22px; padding: 16px 20px;
+    border: none; border-radius: 12px;
+    background: linear-gradient(90deg, var(--coral) 0%, var(--coral-soft) 45%, var(--amber) 100%);
+    color: #17130E;
+    font-family: var(--display); font-weight:700; font-size:15px; letter-spacing:0.01em;
+    cursor:pointer;
+    transition: filter .15s ease, transform .15s ease;
+    box-shadow: 0 10px 24px -10px rgba(238,90,78,0.45);
+  }
+  .cta:hover:not(:disabled){ filter: brightness(1.06); transform: translateY(-1px); }
+  .cta:active:not(:disabled){ transform: translateY(0); }
+  .cta:focus-visible{ outline:2px solid var(--teal); outline-offset:3px; }
+  .cta:disabled{
+    background: var(--navy-700); color: var(--ink-500);
+    box-shadow:none; cursor: progress;
+  }
+
+  /* status */
+  .status{ display:none; margin-top: 20px; font-size: 13.5px; line-height:1.55; }
+  .status.show{ display:block; }
+  .status-head{ display:flex; align-items:center; gap:9px; font-weight:600; }
+  .status.working .status-head{ color: var(--ink-300); }
+  .status.ok .status-head{ color: var(--teal); }
+  .status.err .status-head{ color: var(--coral-soft); }
+
+  .spin{
+    width:14px; height:14px; flex-shrink:0; border-radius:50%;
+    border: 2px solid var(--navy-700); border-top-color: var(--teal);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .elapsed{ font-family: var(--mono); font-size:11.5px; color: var(--ink-500); margin-left:auto; }
+
+  .meta{
+    margin-top: 12px; padding: 13px 15px;
+    background: var(--navy-950); border:1px solid var(--navy-700);
+    border-left: 2px solid var(--teal); border-radius: 10px;
+    font-family: var(--mono); font-size:11.5px; line-height:1.7; color: var(--ink-500);
+  }
+  .status.err .meta{ border-left-color: var(--coral); }
+  .meta b{ color: var(--ink-300); font-weight:500; }
+  .meta .flag{ color: var(--amber); }
+
+  /* progress rail during synthesis */
+  .rail{
+    margin-top: 12px; height:3px; border-radius:2px; overflow:hidden;
+    background: var(--navy-700); position:relative;
+  }
+  .rail::after{
+    content:""; position:absolute; inset:0; width:38%;
+    background: linear-gradient(90deg, var(--coral), var(--amber), var(--teal));
+    animation: sweep 1.5s ease-in-out infinite;
+  }
+  @keyframes sweep{
+    0%{ transform: translateX(-100%); }
+    100%{ transform: translateX(300%); }
+  }
+
+  /* footnote / disclosure */
+  .disclosure{
+    margin-top: 22px; padding-top: 18px;
+    border-top: 1px solid var(--navy-700);
+    font-size: 12px; line-height:1.6; color: var(--ink-500);
+  }
+  .disclosure code{
+    font-family: var(--mono);
+    background: var(--navy-950); border: 1px solid var(--navy-700);
+    color: var(--ink-300); padding: 2px 6px; border-radius: 5px; font-size: 11.5px;
+  }
+
+  footer{
+    text-align:center; margin-top: 22px;
+    font-family: var(--mono); font-size: 11px; letter-spacing:0.08em;
+    color: var(--ink-600); text-transform:uppercase;
+  }
+
+  @media (max-width: 480px){
+    .card{ padding: 32px 24px 28px; }
+    .card::after{ left:24px; right:24px; }
+    h1{ font-size:23px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    *, *::after{ animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+                 transition-duration: .01ms !important; }
+    .rail::after{ width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M50 6 C64 6 74 16 74 16" stroke="var(--amber)" stroke-width="11" stroke-linecap="round" fill="none"/>
+      <path d="M76 66 C76 82 63 92 63 92" stroke="var(--teal)" stroke-width="11" stroke-linecap="round" fill="none"/>
+      <path d="M24 66 C24 82 37 92 37 92" stroke="var(--coral)" stroke-width="11" stroke-linecap="round" fill="none" transform="rotate(180 50 79)"/>
+      <circle cx="50" cy="20" r="11" fill="var(--amber)"/>
+      <circle cx="78" cy="68" r="11" fill="var(--teal)"/>
+      <circle cx="22" cy="68" r="11" fill="var(--coral)"/>
+    </svg>
+    <div class="brand-word">Ten Capital<span>Network</span></div>
+  </div>
+
+  <div class="card">
+    <div class="eyebrow">Deck Analyzer</div>
+    <h1>Pitch Deck<span class="arrow">&rarr;</span><span class="to">Investor One&#8209;Pager</span></h1>
+    <p class="lede">Upload a pitch deck and get a polished single-page investor PDF, analyzed and structured by Claude.</p>
+
+    <form id="form" novalidate>
+      <input class="file-input" type="file" id="deck" name="deck" accept="{{ deck_accept }}" required>
+      <label class="dropzone" id="dropzone" for="deck">
+        <div class="dropzone-body" id="dropzone-body">
+          <div class="dropzone-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="var(--ink-100)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3v4a1 1 0 0 0 1 1h4"/>
+              <path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2Z"/>
+            </svg>
+          </div>
+          <div class="dropzone-title">Click to choose a deck, or drop one here</div>
+          <div class="dropzone-sub">
+            {% for ext in deck_accept.split(',') %}<b>{{ ext }}</b>{% if not loop.last %} &middot; {% endif %}{% endfor %}
+            &nbsp;·&nbsp; up to {{ max_mb }}&nbsp;MB
+          </div>
+        </div>
+      </label>
+
+      <div class="fields">
+        <div class="field">
+          <label class="caption" for="client">Company name — optional</label>
+          <input type="text" id="client" name="client" placeholder="Leave blank to read it off the cover slide" autocomplete="organization">
+        </div>
+
+        <div class="field">
+          <span class="caption">Analyst guideline — optional</span>
+          <label class="subfile" for="guideline">
+            <input class="file-input" type="file" id="guideline" name="guideline" accept="{{ guideline_accept }}">
+            <span class="subfile-label" id="guideline-label">Standard {{ firm }} structure</span>
+            <span class="subfile-action" id="guideline-action">Attach</span>
+          </label>
+        </div>
+
+        {% if needs_password %}
+        <div class="field">
+          <label class="caption" for="password">Access password</label>
+          <input type="password" id="password" name="password" required autocomplete="current-password">
+        </div>
+        {% endif %}
+      </div>
+
+      <button class="cta" type="submit" id="go">Generate one-pager PDF</button>
+    </form>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <div class="disclosure">
+      Decks are processed in a temporary directory on the server and deleted the moment the PDF is
+      returned — nothing is stored or emailed. Every figure in the report is quoted from the deck;
+      anything the deck does not support is marked <code>[DATA NOT FOUND]</code>.
+      For informational purposes only. Not investment advice.
+    </div>
+  </div>
+
+  <footer>Powered by {{ firm }} Network · {{ model }} · {{ section_count }} sections</footer>
+
+</div>
+
+<script>
+const form = document.getElementById("form");
+const deckInput = document.getElementById("deck");
+const dropzone = document.getElementById("dropzone");
+const dropzoneBody = document.getElementById("dropzone-body");
+const guidelineInput = document.getElementById("guideline");
+const guidelineLabel = document.getElementById("guideline-label");
+const guidelineAction = document.getElementById("guideline-action");
+const button = document.getElementById("go");
+const statusEl = document.getElementById("status");
+
+const DECK_ACCEPT = {{ deck_accept.split(',') | tojson }};
+const MAX_BYTES = {{ max_mb }} * 1024 * 1024;
+const PROMPT_HTML = dropzoneBody.innerHTML;
+let timer = null;
+
+const humanSize = (bytes) =>
+  bytes >= 1024 * 1024 ? (bytes / 1048576).toFixed(1) + " MB"
+                       : Math.max(1, Math.round(bytes / 1024)) + " KB";
+
+const extensionOf = (name) => {
+  const dot = name.lastIndexOf(".");
+  return dot === -1 ? "" : name.slice(dot).toLowerCase();
+};
+
+function setStatus(headHtml, cls, extraHtml) {
+  statusEl.className = "status show " + (cls || "");
+  statusEl.innerHTML =
+    '<div class="status-head">' + headHtml + "</div>" + (extraHtml || "");
+}
+
+function clearStatus() {
+  statusEl.className = "status";
+  statusEl.innerHTML = "";
+}
+
+function showDeck(file) {
+  if (!file) {
+    dropzone.classList.remove("has-file");
+    dropzoneBody.innerHTML = PROMPT_HTML;
+    return;
+  }
+  dropzone.classList.add("has-file");
+  dropzoneBody.innerHTML =
+    '<div class="chip">' +
+      '<div class="chip-icon">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="1.8" ' +
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' +
+      "</div>" +
+      '<div class="chip-text">' +
+        '<div class="chip-name"></div>' +
+        '<div class="chip-meta"></div>' +
+      "</div>" +
+      '<div class="chip-swap">Change</div>' +
+    "</div>";
+  // textContent, not innerHTML: the filename is untrusted input.
+  dropzoneBody.querySelector(".chip-name").textContent = file.name;
+  dropzoneBody.querySelector(".chip-meta").textContent =
+    extensionOf(file.name).replace(".", "").toUpperCase() + " · " + humanSize(file.size);
+}
+
+function validateDeck(file) {
+  if (!DECK_ACCEPT.includes(extensionOf(file.name))) {
+    return "That is a " + (extensionOf(file.name) || "typeless") + " file. Upload a " +
+           DECK_ACCEPT.join(" or ") + " deck.";
+  }
+  if (file.size > MAX_BYTES) {
+    return "That deck is " + humanSize(file.size) + ", over the {{ max_mb }} MB limit.";
+  }
+  return null;
+}
+
+deckInput.addEventListener("change", () => {
+  const file = deckInput.files[0];
+  clearStatus();
+  if (!file) return showDeck(null);
+  const problem = validateDeck(file);
+  if (problem) {
+    deckInput.value = "";
+    showDeck(null);
+    setStatus("Cannot use that file", "err", '<div class="meta">' + problem + "</div>");
+    return;
+  }
+  showDeck(file);
+});
+
+["dragenter", "dragover"].forEach((event) =>
+  dropzone.addEventListener(event, (e) => {
+    e.preventDefault();
+    dropzone.classList.add("is-dragging");
+  })
+);
+["dragleave", "drop"].forEach((event) =>
+  dropzone.addEventListener(event, (e) => {
+    e.preventDefault();
+    if (event === "dragleave" && dropzone.contains(e.relatedTarget)) return;
+    dropzone.classList.remove("is-dragging");
+  })
+);
+dropzone.addEventListener("drop", (e) => {
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  deckInput.files = transfer.files;
+  deckInput.dispatchEvent(new Event("change"));
+});
+
+guidelineInput.addEventListener("change", () => {
+  const file = guidelineInput.files[0];
+  guidelineLabel.textContent = file ? file.name : "Standard {{ firm }} structure";
+  guidelineAction.textContent = file ? "Change" : "Attach";
+});
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const file = deckInput.files[0];
+  if (!file) {
+    setStatus("No deck selected", "err",
+      '<div class="meta">Choose a pitch deck to analyze.</div>');
+    return;
+  }
+
+  button.disabled = true;
+  const started = Date.now();
+  const tick = () => {
+    const seconds = Math.round((Date.now() - started) / 1000);
+    setStatus(
+      '<span class="spin" aria-hidden="true"></span>' +
+      "Reading the deck and synthesizing sections" +
+      '<span class="elapsed">' + seconds + "s</span>",
+      "working",
+      '<div class="rail"></div>' +
+      '<div class="meta">Typically 40 to 120 seconds. Keep this tab open.</div>'
+    );
+  };
+  tick();
+  timer = setInterval(tick, 1000);
+
+  try {
+    const response = await fetch("/generate", { method: "POST", body: new FormData(form) });
+    clearInterval(timer);
+
+    if (!response.ok) {
+      let message = "The server returned " + response.status + ".";
+      try { message = (await response.json()).error || message; } catch (e) {}
+      setStatus("Could not generate the report", "err",
+        '<div class="meta"></div>');
+      statusEl.querySelector(".meta").textContent = message;
+      return;
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const match = disposition.match(/filename="?([^";]+)"?/);
+    const name = match ? match[1] : "analyst_report.pdf";
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+
+    const header = (key) => response.headers.get("X-Report-" + key) || "";
+    const missing = parseInt(header("Missing") || "0", 10);
+    const note = header("Note");
+
+    setStatus("One-pager downloaded", "ok",
+      '<div class="meta">' +
+        "<b>" + escapeHtml(header("Company") || "Company") + "</b><br>" +
+        header("Slides") + " slides read · " + header("Pages") + " page · " +
+        header("Seconds") + "s · " + humanSize(blob.size) + "<br>" +
+        (missing === 0
+          ? "Every section was supported by the deck."
+          : '<span class="flag">' + missing + " section(s) marked [DATA NOT FOUND]: " +
+            escapeHtml(header("Missing-Fields")) + "</span>") +
+        (note ? "<br>" + escapeHtml(note) : "") +
+      "</div>");
+  } catch (error) {
+    clearInterval(timer);
+    setStatus("Connection lost", "err", '<div class="meta"></div>');
+    statusEl.querySelector(".meta").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function escapeHtml(text) {
+  const div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+[project]
+name = "analyst-report-generator"
+version = "0.1.0"
+description = "Generate a one-page institutional-style investor analyst report from a pitch deck."
+requires-python = ">=3.11"
+dependencies = [
+    "pdfplumber>=0.11",
+    "python-pptx>=1.0",
+    "python-docx>=1.1",
+    "reportlab>=4.2",
+    "Pillow>=10.4",
+    "anthropic>=0.69",
+    "python-dotenv>=1.0",
+    "rich>=13.7",
+]
+
+[tool.ruff]
+line-length = 100
