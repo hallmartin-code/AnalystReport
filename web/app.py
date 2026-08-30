@@ -19,14 +19,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from dotenv import load_dotenv  # noqa: E402
-from flask import Flask, jsonify, render_template, request, send_file  # noqa: E402
+from flask import (  # noqa: E402
+    Flask,
+    jsonify,
+    render_template,
+    request,
+    send_file,
+    send_from_directory,
+)
 from werkzeug.exceptions import RequestEntityTooLarge  # noqa: E402
 from werkzeug.utils import secure_filename  # noqa: E402
 
-from src import analyzer, config, extractor, renderer  # noqa: E402
-
-load_dotenv(ROOT / ".env")
+# Importing src.config loads ROOT/.env, so the os.getenv calls below see it.
+# The load used to sit here, after this import, which was too late for the
+# ANALYST_REPORT_* settings config reads at its own import time.
+from src import analyzer, config, extractor, mailer, renderer  # noqa: E402
 
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "40"))
 
@@ -70,16 +77,30 @@ def index():
     )
 
 
+@app.get("/favicon.ico")
+def favicon():
+    """Serve the icon at the root path browsers and crawlers probe by default."""
+    return send_from_directory(
+        app.static_folder, "favicon.ico", mimetype="image/vnd.microsoft.icon"
+    )
+
+
 @app.get("/healthz")
 def healthz():
     """Readiness probe. Spends no tokens unless ?deep=1 is passed."""
+    key_configured = bool((os.getenv("ANTHROPIC_API_KEY") or "").strip())
     payload = {
-        "ok": bool(os.getenv("ANTHROPIC_API_KEY")),
-        "api_key_configured": bool(os.getenv("ANTHROPIC_API_KEY")),
+        "ok": key_configured,
+        "api_key_configured": key_configured,
         "model": config.LLM_MODEL,
         "template": config.TEMPLATE.get("template_version"),
         "fields": len(config.ALL_KEYS),
         "password_protected": _password_required(),
+        "email": {
+            "enabled": mailer.is_enabled(),
+            "to": mailer.recipients() if mailer.is_enabled() else [],
+            "from": mailer.sender() if mailer.is_enabled() else "",
+        },
     }
     if request.args.get("deep"):
         try:
@@ -96,7 +117,7 @@ def generate():
     if not _password_ok(request.form.get("password", "")):
         return jsonify(error="Incorrect password."), 401
 
-    if not os.getenv("ANTHROPIC_API_KEY"):
+    if not (os.getenv("ANTHROPIC_API_KEY") or "").strip():
         return jsonify(
             error="ANTHROPIC_API_KEY is not configured on the server. Add it in the Railway "
             "service variables (or your local .env) and redeploy."
@@ -171,6 +192,26 @@ def generate():
 
     company = report.get("company_name") or client_name or "Company"
     missing = [key for key in config.ALL_KEYS if report.get(key, "").strip() == config.MISSING]
+    download_name = f"{_slugify(company)}_analyst_report.pdf"
+
+    # Best-effort delivery: a Resend failure must not cost the analyst the PDF
+    # they just waited on, so the outcome is reported, never raised.
+    delivery = mailer.send_report(
+        pdf_bytes,
+        download_name,
+        report,
+        {
+            "slide_count": deck["slide_count"],
+            "pages": result["pages"],
+            "seconds": time.time() - started,
+            "model": config.LLM_MODEL,
+            "source": secure_filename(upload.filename),
+            "missing": missing,
+            "guideline": "attached" if guideline_suffix else "",
+        },
+    )
+    if delivery.get("error"):
+        app.logger.error("Report email failed: %s", delivery["error"])
     app.logger.info(
         "Generated %s | slides=%s missing=%s pages=%s in %.1fs%s",
         company,
@@ -185,7 +226,7 @@ def generate():
         io.BytesIO(pdf_bytes),
         mimetype="application/pdf",
         as_attachment=True,
-        download_name=f"{_slugify(company)}_analyst_report.pdf",
+        download_name=download_name,
     )
     # Surfaced in the UI so the analyst sees coverage without opening the PDF.
     response.headers["X-Report-Company"] = company
@@ -194,6 +235,10 @@ def generate():
     response.headers["X-Report-Missing-Fields"] = ", ".join(missing)
     response.headers["X-Report-Pages"] = str(result["pages"])
     response.headers["X-Report-Seconds"] = f"{time.time() - started:.0f}"
+    if delivery.get("sent"):
+        response.headers["X-Report-Emailed"] = ", ".join(delivery.get("to", []))
+    elif delivery.get("error"):
+        response.headers["X-Report-Email-Error"] = delivery["error"][:200]
     if guideline_note:
         response.headers["X-Report-Note"] = guideline_note
     return response

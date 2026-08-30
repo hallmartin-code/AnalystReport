@@ -47,7 +47,7 @@ python main.py --deck path/to/deck.pptx --guideline path/to/guide.docx
 ```
 
 Useful flags: `--out PATH`, `--model claude-opus-5`, `--no-logo`, `--extras DIR`,
-`--emit-template`.
+`--emit-template`, `--no-email`, `--check-api`.
 
 Exit codes: `0` success, `1` input or synthesis failure, `2` rendered but spilled past one page.
 
@@ -64,6 +64,7 @@ python web/app.py            # http://localhost:8000
 | `GET /` | Upload form: deck (required), company name, guideline (optional) |
 | `POST /generate` | Runs extractor → analyzer → renderer, streams the PDF back as a download |
 | `GET /healthz` | Readiness probe; spends no tokens. `?deep=1` also pings the Anthropic API |
+| `GET /favicon.ico` | Root-path icon, for clients that probe there instead of reading the link tags |
 
 Uploads are processed in a temporary directory and deleted when the response is sent —
 nothing is written to disk on the server. The response carries `X-Report-*` headers
@@ -76,6 +77,31 @@ before uploading, runs an elapsed-time counter during synthesis (40–120s is no
 reveals the password field only when `APP_PASSWORD` is set. Accepted extensions, the size
 cap and the model name are all injected from `config` — nothing about the pipeline is
 duplicated in the markup.
+
+## Emailed results
+
+Every finished report is emailed to the desk inbox through [Resend](https://resend.com),
+with the one-pager PDF attached and the full analysis rendered inline (run summary, each
+section, and which sections came back unsupported). This runs from both the CLI and the
+web app.
+
+```bash
+RESEND_API_KEY=re_...                       # omit to disable delivery entirely
+REPORT_EMAIL_TO=Info@tencapital.group       # comma-separate for several recipients
+RESEND_FROM=TEN Capital Analyst <reports@tencapital.group>
+EMAIL_REPORTS=0                             # kill switch that keeps the key in place
+```
+
+**The From domain must be verified at [resend.com/domains](https://resend.com/domains).**
+Until `tencapital.group` is verified, Resend's sandbox sender (`onboarding@resend.dev`)
+only delivers to the Resend account owner and rejects every other recipient — including
+`Info@tencapital.group`. Verify the domain, then point `RESEND_FROM` at an address on it.
+
+Delivery is best-effort by design: a Resend failure is logged and reported, never raised,
+so a mail problem can never cost you a report you already paid a synthesis call for. The
+CLI prints the outcome and takes `--no-email`; the web app returns `X-Report-Emailed` or
+`X-Report-Email-Error` and shows either under the download confirmation. `GET /healthz`
+reports the mail configuration without sending anything.
 
 ## Deploying to Railway
 
@@ -108,6 +134,10 @@ Service variables:
 | `ANALYST_REPORT_MODEL` | no | Defaults to `claude-opus-5` |
 | `ANALYST_REPORT_EFFORT` | no | `low`–`max`, defaults to `high` |
 | `MAX_UPLOAD_MB` | no | Defaults to 40 |
+| `RESEND_API_KEY` | for email | Omit to skip delivery; the report still generates |
+| `REPORT_EMAIL_TO` | no | Defaults to `Info@tencapital.group` |
+| `RESEND_FROM` | for email | Must be on a domain verified at resend.com/domains |
+| `EMAIL_REPORTS` | no | Set to `0` to disable delivery without removing the key |
 
 Synthesis takes roughly 40–120 seconds per deck, so the gunicorn worker timeout is set to
 600s. Keep it well above your slowest deck or Railway will kill the worker mid-report.
@@ -177,6 +207,8 @@ without touching the default.
 | `src/template.py` | Loads and validates the template; emits the structure document and blank preview |
 | `src/config.py` | Client/firm identity, model id, palette, geometry; section tables derived from the template |
 | `web/app.py` | Flask front end over the same pipeline; `web/templates/index.html` is the upload page |
+| `web/static/` | Public assets served at `/static/` — favicon set built from the TEN Capital circle mark |
+| `src/mailer.py` | Resend delivery — subject, HTML and text bodies, PDF attachment, best-effort send |
 | `src/extractor.py` | PDF/PPTX/DOCX text, tables and logo extraction; guideline heading inference |
 | `src/analyzer.py` | Prompt + JSON schema construction, the Claude call, response normalisation |
 | `src/renderer.py` | ReportLab one-pager: geometry, styles, bands, fit loop |

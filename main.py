@@ -10,14 +10,14 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
-from dotenv import load_dotenv
 from rich.console import Console
 from rich.table import Table
 
-from src import analyzer, config, extractor, renderer
+from src import analyzer, config, extractor, mailer, renderer
 from src import template as template_module
 
 console = Console()
@@ -57,6 +57,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Skip the API call and render a placeholder report (layout check).",
     )
     parser.add_argument("--no-logo", action="store_true", help="Do not place a logo in the header")
+    parser.add_argument(
+        "--no-email",
+        action="store_true",
+        help="Skip emailing the report, even when RESEND_API_KEY is configured.",
+    )
     parser.add_argument(
         "--emit-template",
         action="store_true",
@@ -120,8 +125,9 @@ def emit_template() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     """Run extraction, synthesis and rendering; return a process exit code."""
-    load_dotenv()
+    # .env is loaded by src.config at import time, anchored to the project root.
     args = parse_args(argv)
+    started = time.time()
 
     if args.emit_template:
         return emit_template()
@@ -197,7 +203,37 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     console.print(f"\n[bold green]Report written[/bold green]  {result['path']}")
+
+    # A dry run renders placeholders, not analysis: never mail that to the desk.
+    if not args.no_email and not args.dry_run:
+        _deliver(Path(result["path"]), report, deck, result, started)
     return 0
+
+
+def _deliver(pdf_path: Path, report: dict, deck: dict, result: dict, started: float) -> None:
+    """Email the finished report, reporting the outcome without failing the run."""
+    delivery = mailer.send_report(
+        pdf_path.read_bytes(),
+        pdf_path.name,
+        report,
+        {
+            "slide_count": deck["slide_count"],
+            "pages": result["pages"],
+            "seconds": time.time() - started,
+            "source": Path(deck.get("path", "")).name or "CLI run",
+            "missing": [
+                key
+                for key in config.ALL_KEYS
+                if report.get(key, "").strip() == config.MISSING
+            ],
+        },
+    )
+    if delivery.get("sent"):
+        console.print(f"[bold green]Emailed[/bold green]         {', '.join(delivery['to'])}")
+    elif delivery.get("error"):
+        console.print(f"[bold red]Email failed[/bold red]    {delivery['error']}")
+    else:
+        console.print(f"[dim]Email skipped   {delivery.get('skipped', '')}[/dim]")
 
 
 def _print_summary(report: dict[str, str], deck: dict, guideline_sections: list[str], result) -> None:

@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{{ firm }} — Deck to One-Pager</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}">
+<link rel="icon" type="image/png" sizes="236x236" href="{{ url_for('static', filename='favicon.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+<meta name="theme-color" content="#0B1526">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -530,6 +535,8 @@ form.addEventListener("submit", async (event) => {
     const header = (key) => response.headers.get("X-Report-" + key) || "";
     const missing = parseInt(header("Missing") || "0", 10);
     const note = header("Note");
+    const emailed = header("Emailed");
+    const emailError = header("Email-Error");
 
     setStatus("One-pager downloaded", "ok",
       '<div class="meta">' +
@@ -540,6 +547,11 @@ form.addEventListener("submit", async (event) => {
           ? "Every section was supported by the deck."
           : '<span class="flag">' + missing + " section(s) marked [DATA NOT FOUND]: " +
             escapeHtml(header("Missing-Fields")) + "</span>") +
+        (emailed
+          ? "<br>Emailed to " + escapeHtml(emailed)
+          : emailError
+            ? '<br><span class="flag">Not emailed: ' + escapeHtml(emailError) + "</span>"
+            : "") +
         (note ? "<br>" + escapeHtml(note) : "") +
       "</div>");
   } catch (error) {

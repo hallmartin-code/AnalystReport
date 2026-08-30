@@ -7,6 +7,24 @@ from pathlib import Path
 
 from . import template as template_module
 
+# --- Environment ------------------------------------------------------------
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+# Load .env here, not in the entry points, for two reasons. It is anchored to
+# the project root rather than the current directory, so `python path\to\main.py`
+# started from elsewhere (or gunicorn started from /) still finds the key —
+# without that the Anthropic SDK has nothing to authenticate with and raises
+# "Could not resolve authentication method". And it runs before the first
+# os.getenv below: main.py and web/app.py both import this module, so anything
+# they loaded afterwards was already too late for ANALYST_REPORT_*.
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(PROJECT_ROOT / ".env")
+except ModuleNotFoundError:  # pragma: no cover - optional convenience
+    pass
+
 # --- Client / firm identity -------------------------------------------------
 
 # Leave CLIENT_NAME empty to have the company name detected from the deck, or
@@ -23,7 +41,6 @@ LLM_EFFORT = os.getenv("ANALYST_REPORT_EFFORT", "high")
 
 # --- Paths ------------------------------------------------------------------
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
 INPUT_DIR = PROJECT_ROOT / "inputs"
 EXTRAS_DIR = INPUT_DIR / "extras"
 OUTPUT_DIR = PROJECT_ROOT / "output"

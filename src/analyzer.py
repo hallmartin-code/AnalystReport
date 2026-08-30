@@ -9,9 +9,52 @@ schema, so the result is parsed rather than scraped.
 from __future__ import annotations
 
 import json
+import os
 from typing import Any
 
 from . import config
+
+
+class CredentialsError(RuntimeError):
+    """No usable Anthropic credentials. Carries a message meant for the user."""
+
+
+def _no_credentials_message() -> str:
+    return (
+        "No Anthropic credentials found.\n"
+        f"Add ANTHROPIC_API_KEY to {config.PROJECT_ROOT / '.env'} "
+        "(copy .env.example), or set it in the environment:\n"
+        '    PowerShell:  $env:ANTHROPIC_API_KEY = "sk-ant-..."\n'
+        "Get a key at https://console.anthropic.com/settings/keys"
+    )
+
+
+def build_client(client: Any | None = None) -> Any:
+    """Return the injected client, or construct one from the environment.
+
+    With nothing to authenticate with, the SDK raises a bare TypeError
+    ("Could not resolve authentication method...") from deep inside the
+    constructor. Catch that here so the CLI and the web app both report
+    something a user can act on. A variable set to an empty or whitespace-only
+    string is the same situation as an unset one, but the SDK would carry it
+    all the way to a 401.
+    """
+    if client is not None:
+        return client
+
+    import anthropic
+
+    key = (os.getenv("ANTHROPIC_API_KEY") or "").strip()
+    token = (os.getenv("ANTHROPIC_AUTH_TOKEN") or "").strip()
+    if not key and not token:
+        raise CredentialsError(_no_credentials_message())
+
+    try:
+        return anthropic.Anthropic(api_key=key) if key else anthropic.Anthropic()
+    except TypeError as error:  # the SDK's unresolved-credentials guard
+        if "authentication method" not in str(error):
+            raise
+        raise CredentialsError(_no_credentials_message()) from error
 
 SYSTEM_PROMPT = (
     "You are a senior equity research analyst at TEN Capital. You have received raw text "
@@ -100,9 +143,7 @@ def synthesize_report(
     synthesized copy. Any field the model omits is filled with `[DATA NOT FOUND]`
     so the renderer always has something to lay out.
     """
-    import anthropic
-
-    client = client or anthropic.Anthropic()
+    client = build_client(client)
     model = model or config.LLM_MODEL
     schema = build_schema()
     prompt = build_prompt(extracted_deck, guideline_sections, client_name, extras)
@@ -186,9 +227,7 @@ def check_api(model: str | None = None, client: Any | None = None) -> dict[str, 
     Uses the Models endpoint rather than a Messages call, so a misconfigured key
     or an unavailable model is caught before a deck is ever processed.
     """
-    import anthropic
-
-    client = client or anthropic.Anthropic()
+    client = build_client(client)
     model = model or config.LLM_MODEL
     info = client.models.retrieve(model)
     return {
