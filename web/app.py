@@ -35,6 +35,8 @@ from werkzeug.utils import secure_filename  # noqa: E402
 # ANALYST_REPORT_* settings config reads at its own import time.
 from src import analyzer, config, extractor, mailer, renderer  # noqa: E402
 
+# 8000 is a crowded default on a dev box; Railway overrides this with $PORT.
+DEFAULT_PORT = "8010"
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "40"))
 
 app = Flask(__name__)
@@ -251,4 +253,4 @@ def too_large(_error):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "8000")), debug=True)
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", DEFAULT_PORT)), debug=True)

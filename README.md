@@ -56,7 +56,7 @@ Exit codes: `0` success, `1` input or synthesis failure, `2` rendered but spille
 The same pipeline behind a browser upload form. Run it locally:
 
 ```bash
-python web/app.py            # http://localhost:8000
+python web/app.py            # http://localhost:8010  (override with PORT=…)
 ```
 
 | Route | Purpose |
