@@ -486,12 +486,14 @@ def _draw_footer(canvas, band_height: float) -> None:
         try:
             image = ImageReader(str(config.FIRM_LOGO))
             image_width, image_height = image.getSize()
-            draw_height = 12.0
+            # The house standard sizes the footer logo at 0.67in x 0.25in; width
+            # follows from the asset's own ratio so the mark never distorts.
+            draw_height = config.FIRM_LOGO_HEIGHT * inch
             draw_width = image_width * (draw_height / image_height)
             canvas.drawImage(
                 image,
-                PAGE_WIDTH - margin - 10 - draw_width,
-                margin + 7,
+                PAGE_WIDTH - margin - 12 - draw_width,
+                margin + (24 - draw_height) / 2,
                 width=draw_width,
                 height=draw_height,
                 mask="auto",

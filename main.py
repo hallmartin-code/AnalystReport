@@ -17,7 +17,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 
-from src import analyzer, config, extractor, mailer, renderer
+from src import analyzer, config, docx_writer, extractor, longform, mailer, renderer
 from src import template as template_module
 
 console = Console()
@@ -57,6 +57,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Skip the API call and render a placeholder report (layout check).",
     )
     parser.add_argument("--no-logo", action="store_true", help="Do not place a logo in the header")
+    parser.add_argument(
+        "--format",
+        choices=("onepager", "longform", "both"),
+        default="onepager",
+        help="onepager: one-page PDF (default). longform: multi-page Word "
+             "report. both: produce each.",
+    )
     parser.add_argument(
         "--no-email",
         action="store_true",
@@ -169,6 +176,11 @@ def main(argv: list[str] | None = None) -> int:
     if extras:
         console.print(f"[bold]Supplemental docs[/bold]  {', '.join(e['source'] for e in extras)}")
 
+    if args.format in ("longform", "both"):
+        code = _run_longform(args, deck, extras)
+        if code or args.format == "longform":
+            return code
+
     if args.dry_run:
         console.print("[yellow]Dry run: skipping synthesis, rendering placeholders.[/yellow]")
         report = analyzer.placeholder_report(args.client)
@@ -208,6 +220,69 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_email and not args.dry_run:
         _deliver(Path(result["path"]), report, deck, result, started)
     return 0
+
+
+def _run_longform(args, deck: dict, extras: list) -> int:
+    """Synthesize and write the multi-page Word report. Returns an exit code."""
+    started = time.time()
+    if args.dry_run:
+        console.print("[yellow]Dry run: rendering long-form placeholders.[/yellow]")
+        report = longform.placeholder_report(args.client)
+    else:
+        console.print(f"[bold]Synthesizing long-form report[/bold]  model={args.model}")
+        try:
+            def _tick(done: int, total: int, group: list) -> None:
+                names = ", ".join(section["heading"] for section in group)
+                console.print(f"  [{done}/{total}] {names}")
+
+            report = longform.synthesize(
+                extracted_deck=deck,
+                client_name=args.client,
+                extras=extras,
+                model=args.model,
+                progress=_tick,
+            )
+        except Exception as error:
+            console.print(f"[bold red]Long-form synthesis failed:[/bold red] {error}")
+            return 1
+
+    out_path = config.OUTPUT_DIR / f"{slugify(report['company_name'])}_analyst_report.docx"
+    result = docx_writer.render_docx(report, out_path, report_date=date.today())
+    console.print(f"[bold green]Long-form written[/bold green]  {result['path']}")
+    console.print(
+        f"                  {result['words']:,} words · {result['sections']} sections · "
+        f"{result['tables']} tables"
+    )
+
+    if not args.no_email and not args.dry_run:
+        _deliver_longform(Path(result["path"]), report, deck, result, started)
+    return 0
+
+
+def _deliver_longform(path: Path, report: dict, deck: dict, result: dict, started: float) -> None:
+    """Email the Word report, quoting the sections a partner reads first."""
+    highlights = [
+        (section["heading"], report.get(section["key"], ""))
+        for section in longform.TEMPLATE["sections"]
+        if section["key"] in ("executive_summary", "key_risks", "conclusion")
+    ]
+    delivery = mailer.send_report(
+        path.read_bytes(),
+        path.name,
+        report,
+        {
+            "slide_count": deck["slide_count"],
+            "pages": f"{result['words']:,} words",
+            "seconds": time.time() - started,
+            "source": "long-form report",
+            "missing": [],
+        },
+        body_sections=highlights,
+    )
+    if delivery.get("sent"):
+        console.print(f"[bold green]Emailed[/bold green]         {', '.join(delivery['to'])}")
+    elif delivery.get("error"):
+        console.print(f"[bold red]Email failed[/bold red]    {delivery['error']}")
 
 
 def _deliver(pdf_path: Path, report: dict, deck: dict, result: dict, started: float) -> None:

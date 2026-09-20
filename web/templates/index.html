@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{ firm }} — Deck to One-Pager</title>
+<title>{{ firm }} — Analyst Report</title>
 <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2" sizes="16x16 32x32 48x48">
 <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32.png') }}?v=2">
@@ -67,16 +67,12 @@
   .stage{ position:relative; z-index:1; width:100%; max-width: 620px; }
 
   /* brand lockup */
-  .brand{ display:flex; align-items:center; gap:12px; margin-bottom: 28px; padding-left: 4px; }
-  .brand-mark{ width:34px; height:34px; flex-shrink:0; }
-  .brand-word{
-    font-family: var(--display); font-weight:800; font-size:15px;
-    letter-spacing:0.04em; line-height:1.15; color: var(--ink-100); text-transform:uppercase;
-  }
-  .brand-word span{
-    display:block; font-weight:600; font-size:10px; letter-spacing:0.22em;
-    color: var(--ink-500); margin-top:2px;
-  }
+  .brand{ display:flex; align-items:center; margin-bottom: 28px; padding-left: 4px; }
+  /* The official lockup, white wordmark version — the colour lockup's wordmark
+     is black and disappears on this background. Height-driven so the supplied
+     632x233 asset keeps its exact proportions. */
+  /* 56px: the stacked three-line wordmark is unreadable much below this. */
+  .brand-logo{ height:56px; width:auto; display:block; }
 
   .card{
     background: linear-gradient(180deg, var(--navy-900) 0%, var(--navy-800) 100%);
@@ -196,6 +192,25 @@
   .subfile-action{ font-family: var(--mono); font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase; color: var(--teal); flex-shrink:0; }
   .subfile input:focus-visible + .subfile-label{ outline:2px solid var(--teal); outline-offset:3px; }
 
+
+  /* format selector */
+  .formats{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .format{
+    position:relative; display:block; cursor:pointer;
+    padding: 12px 13px; border-radius:10px;
+    background: var(--navy-950); border:1px solid var(--navy-700);
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .format:hover{ border-color:#27415f; }
+  .format input{ position:absolute; opacity:0; width:1px; height:1px; }
+  .format input:checked + .format-body{ color: var(--ink-100); }
+  .format:has(input:checked){ border-color: var(--teal); background:#0D1A2D; }
+  .format:has(input:focus-visible){ outline:2px solid var(--teal); outline-offset:2px; }
+  .format-name{ font-size:13.5px; font-weight:600; color: var(--ink-100); }
+  .format-meta{
+    font-family: var(--mono); font-size:10.5px; color: var(--ink-500);
+    margin-top:4px; letter-spacing:.02em;
+  }
   /* CTA */
   .cta{
     width:100%; margin-top: 22px; padding: 16px 20px;
@@ -292,21 +307,14 @@
 <div class="stage">
 
   <div class="brand">
-    <svg class="brand-mark" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M50 6 C64 6 74 16 74 16" stroke="var(--amber)" stroke-width="11" stroke-linecap="round" fill="none"/>
-      <path d="M76 66 C76 82 63 92 63 92" stroke="var(--teal)" stroke-width="11" stroke-linecap="round" fill="none"/>
-      <path d="M24 66 C24 82 37 92 37 92" stroke="var(--coral)" stroke-width="11" stroke-linecap="round" fill="none" transform="rotate(180 50 79)"/>
-      <circle cx="50" cy="20" r="11" fill="var(--amber)"/>
-      <circle cx="78" cy="68" r="11" fill="var(--teal)"/>
-      <circle cx="22" cy="68" r="11" fill="var(--coral)"/>
-    </svg>
-    <div class="brand-word">Ten Capital<span>Network</span></div>
+    <img class="brand-logo" src="{{ url_for('static', filename='logo-white.png') }}"
+         alt="{{ firm }} Network" width="632" height="233">
   </div>
 
   <div class="card">
     <div class="eyebrow">Deck Analyzer</div>
-    <h1>Pitch Deck<span class="arrow">&rarr;</span><span class="to">Investor One&#8209;Pager</span></h1>
-    <p class="lede">Upload a pitch deck and get a polished single-page investor PDF, analyzed and structured by Claude.</p>
+    <h1>Pitch Deck<span class="arrow">&rarr;</span><span class="to">Analyst Report</span></h1>
+    <p class="lede">Upload a pitch deck and get a polished single-page analyst report, analyzed and structured by Claude.</p>
 
     <form id="form" novalidate>
       <input class="file-input" type="file" id="deck" name="deck" accept="{{ deck_accept }}" required>
@@ -327,6 +335,26 @@
       </label>
 
       <div class="fields">
+        <div class="field">
+          <span class="caption">Report format</span>
+          <div class="formats">
+            <label class="format">
+              <input type="radio" name="format" value="onepager" checked>
+              <span class="format-body">
+                <span class="format-name">One-pager</span>
+                <span class="format-meta">PDF · 1 page · {{ section_count }} sections</span>
+              </span>
+            </label>
+            <label class="format">
+              <input type="radio" name="format" value="longform">
+              <span class="format-body">
+                <span class="format-name">Long-form</span>
+                <span class="format-meta">WORD · ~{{ '{:,}'.format(longform_words) }} words · {{ longform_sections }} sections</span>
+              </span>
+            </label>
+          </div>
+        </div>
+
         <div class="field">
           <label class="caption" for="client">Company name — optional</label>
           <input type="text" id="client" name="client" placeholder="Leave blank to read it off the cover slide" autocomplete="organization">
@@ -349,7 +377,7 @@
         {% endif %}
       </div>
 
-      <button class="cta" type="submit" id="go">Generate one-pager PDF</button>
+      <button class="cta" type="submit" id="go">Generate analyst report</button>
     </form>
 
     <div class="status" id="status" role="status" aria-live="polite"></div>
@@ -376,6 +404,8 @@ const guidelineLabel = document.getElementById("guideline-label");
 const guidelineAction = document.getElementById("guideline-action");
 const button = document.getElementById("go");
 const statusEl = document.getElementById("status");
+const isLongform = () =>
+  (document.querySelector('input[name="format"]:checked') || {}).value === "longform";
 
 const DECK_ACCEPT = {{ deck_accept.split(',') | tojson }};
 const MAX_BYTES = {{ max_mb }} * 1024 * 1024;
@@ -480,6 +510,26 @@ guidelineInput.addEventListener("change", () => {
   guidelineAction.textContent = file ? "Change" : "Attach";
 });
 
+async function pollJob(job, started) {
+  while (true) {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    let status;
+    try {
+      status = await (await fetch("/jobs/" + job)).json();
+    } catch (error) {
+      continue;  // a dropped poll is not a failed job; try again
+    }
+    if (status.state === "running") continue;
+    clearInterval(timer);
+    if (status.state === "error") {
+      setStatus("Could not generate the report", "err", '<div class="meta"></div>');
+      statusEl.querySelector(".meta").textContent = status.error || "The report failed.";
+      return null;
+    }
+    return fetch(status.download);
+  }
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -500,14 +550,24 @@ form.addEventListener("submit", async (event) => {
       '<span class="elapsed">' + seconds + "s</span>",
       "working",
       '<div class="rail"></div>' +
-      '<div class="meta">Typically 40 to 120 seconds. Keep this tab open.</div>'
+      '<div class="meta">' + (isLongform()
+        ? "Long-form reports typically take 3 to 6 minutes. Keep this tab open."
+        : "Typically 40 to 120 seconds. Keep this tab open.") + "</div>"
     );
   };
   tick();
   timer = setInterval(tick, 1000);
 
   try {
-    const response = await fetch("/generate", { method: "POST", body: new FormData(form) });
+    let response = await fetch("/generate", { method: "POST", body: new FormData(form) });
+
+    // Long-form runs as a background job: the POST returns a job id and we poll,
+    // because a five-minute HTTP request does not survive the platform proxy.
+    if (response.status === 202) {
+      const { job } = await response.json();
+      response = await pollJob(job, started);
+      if (response === null) return;
+    }
     clearInterval(timer);
 
     if (!response.ok) {
@@ -539,7 +599,7 @@ form.addEventListener("submit", async (event) => {
     const emailed = header("Emailed");
     const emailError = header("Email-Error");
 
-    setStatus("One-pager downloaded", "ok",
+    setStatus("Analyst report downloaded", "ok",
       '<div class="meta">' +
         "<b>" + escapeHtml(header("Company") || "Company") + "</b><br>" +
         header("Slides") + " slides read · " + header("Pages") + " page · " +

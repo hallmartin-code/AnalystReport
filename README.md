@@ -46,8 +46,8 @@ python main.py --dry-run                  # render the layout, no API call
 python main.py --deck path/to/deck.pptx --guideline path/to/guide.docx
 ```
 
-Useful flags: `--out PATH`, `--model claude-opus-5`, `--no-logo`, `--extras DIR`,
-`--emit-template`, `--no-email`, `--check-api`.
+Useful flags: `--format onepager|longform|both`, `--out PATH`, `--model claude-opus-5`,
+`--no-logo`, `--extras DIR`, `--emit-template`, `--no-email`, `--check-api`.
 
 Exit codes: `0` success, `1` input or synthesis failure, `2` rendered but spilled past one page.
 
@@ -77,6 +77,51 @@ before uploading, runs an elapsed-time counter during synthesis (40–120s is no
 reveals the password field only when `APP_PASSWORD` is set. Accepted extensions, the size
 cap and the model name are all injected from `config` — nothing about the pipeline is
 duplicated in the markup.
+
+## Two report formats
+
+The same extracted deck feeds two different deliverables.
+
+| | One-pager | Long-form |
+|---|---|---|
+| Output | `.pdf`, exactly one page | `.docx`, multi-page |
+| Structure | 11 sections | 17 sections with subsections |
+| Tables | none | 6 (competitive, funding, SWOT, comparable exits, unit economics, capability) |
+| Length | ~600 words | ~5,000 words |
+| Sourcing | Deck only | Deck, plus named outside comparables and market data in three sections |
+| Stance | States what the deck supports | Re-underwrites the deal and discounts the company's own claims |
+| Use | Fast screen | Partner-ready analysis |
+
+```bash
+python main.py --format onepager   # default
+python main.py --format longform
+python main.py --format both
+```
+
+In the web app the format is a choice on the upload form.
+
+### How the long-form report is built
+
+`templates/longform_template.json` holds the structure, the voice rules and the
+sourcing rules, the same way the one-pager's template does. Two things differ from the
+one-pager and are worth knowing:
+
+**It is synthesized in six calls, not one.** The whole report in a single structured
+call exceeds the API's grammar-compilation limit, and a narrower call also writes better.
+Each batch carries only the sections it must fill plus the text earlier batches already
+produced, so later sections stay consistent with the figures and judgements in the
+earlier ones. The call is streamed, since a 5,000-word report at high effort can exceed
+the SDK's 10-minute non-streaming ceiling. Expect 3–6 minutes end to end.
+
+**Outside data is permitted, but fenced.** Comparable exits and industry trends require
+knowledge the deck does not contain, so the template allows outside data in exactly three
+sections and requires a named source and year for every item, with an instruction to omit
+rather than invent. Everywhere else the deck-only rule still holds and unsupported items
+render as `[DATA NOT FOUND]`.
+
+The Word document follows the TEN Capital document standard: Open Sans throughout, and a
+centred footer carrying the document title, page number, the compiled-on credit and the
+logo at 0.67in x 0.25in.
 
 ## Emailed results
 
@@ -208,7 +253,10 @@ without touching the default.
 | `src/config.py` | Client/firm identity, model id, palette, geometry; section tables derived from the template |
 | `web/app.py` | Flask front end over the same pipeline; `web/templates/index.html` is the upload page |
 | `web/static/` | Public assets served at `/static/` — favicon set built from the TEN Capital circle mark |
-| `src/mailer.py` | Resend delivery — subject, HTML and text bodies, PDF attachment, best-effort send |
+| `src/longform.py` | Long-form structure, batched schema and prompt, streamed synthesis |
+| `src/docx_writer.py` | Word renderer — headings, tables, Open Sans, house footer |
+| `templates/longform_template.json` | **The long-form structure** — 17 sections, 6 tables, voice and sourcing rules |
+| `src/mailer.py` | Resend delivery — subject, HTML and text bodies, PDF or Word attachment, best-effort send |
 | `src/extractor.py` | PDF/PPTX/DOCX text, tables and logo extraction; guideline heading inference |
 | `src/analyzer.py` | Prompt + JSON schema construction, the Claude call, response normalisation |
 | `src/renderer.py` | ReportLab one-pager: geometry, styles, bands, fit loop |

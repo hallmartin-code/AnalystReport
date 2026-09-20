@@ -17,7 +17,8 @@ from typing import Any
 from . import config
 
 DEFAULT_TO = "Info@tencapital.group"
-DEFAULT_FROM = "TEN Capital Analyst <onboarding@resend.dev>"
+# Must be an address on a Resend-verified domain; tencapital.group is verified.
+DEFAULT_FROM = "TEN Capital Analyst <reports@tencapital.group>"
 
 
 def is_enabled() -> bool:
@@ -38,9 +39,32 @@ def sender() -> str:
     return (os.getenv("RESEND_FROM") or DEFAULT_FROM).strip()
 
 
-def _field_types() -> dict[str, str]:
-    """Field key -> template type ("text" or "bullets"), for body formatting."""
-    return {field["key"]: field.get("type", "text") for field in config.TEMPLATE["fields"]}
+def reply_to() -> list[str]:
+    """Where replies should land.
+
+    `reports@` is a sending identity on the verified domain, not necessarily a
+    mailbox, so a reply to it could bounce. Replies default to the same desk
+    inbox the reports are delivered to; REPORT_REPLY_TO overrides.
+    """
+    raw = (os.getenv("REPORT_REPLY_TO") or "").strip()
+    if raw:
+        return [address.strip() for address in raw.split(",") if address.strip()]
+    return recipients()
+
+
+def _content_type(filename: str) -> str:
+    """Attachment MIME type, inferred from the extension."""
+    if filename.lower().endswith(".docx"):
+        return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    return "application/pdf"
+
+
+def _default_sections(report: dict[str, Any]) -> list[tuple[str, str]]:
+    """The one-pager's sections, used when the caller names none."""
+    return [
+        (heading, (report.get(key) or config.MISSING).strip())
+        for key, heading, _zone in config.SECTIONS
+    ]
 
 
 def _summary_rows(meta: dict[str, Any]) -> list[tuple[str, str]]:
@@ -62,10 +86,14 @@ def build_subject(report: dict[str, str], meta: dict[str, Any]) -> str:
     company = report.get("company_name") or "Unnamed company"
     missing = meta.get("missing") or []
     coverage = f" · {len(missing)} gap{'s' if len(missing) != 1 else ''}" if missing else ""
-    return f"Analyst one-pager — {company}{coverage}"
+    return f"Analyst report — {company}{coverage}"
 
 
-def build_text(report: dict[str, str], meta: dict[str, Any]) -> str:
+def build_text(
+    report: dict[str, Any],
+    meta: dict[str, Any],
+    sections: list[tuple[str, str]] | None = None,
+) -> str:
     """Plain-text alternative, for clients that will not render HTML."""
     lines = [
         build_subject(report, meta),
@@ -79,14 +107,18 @@ def build_text(report: dict[str, str], meta: dict[str, Any]) -> str:
         "Unsupported by the deck: " + (", ".join(missing) if missing else "none")
     )
     lines.append("")
-    for key, heading, _zone in config.SECTIONS:
-        lines += [heading.upper(), (report.get(key) or config.MISSING).strip(), ""]
-    lines.append("The full one-pager PDF is attached.")
+    for heading, value in (sections or _default_sections(report)):
+        lines += [heading.upper(), value, ""]
+    lines.append("The full analyst report PDF is attached.")
     lines.append(f"{config.FIRM_NAME} · {config.DISCLAIMER}")
     return "\n".join(lines)
 
 
-def build_html(report: dict[str, str], meta: dict[str, Any]) -> str:
+def build_html(
+    report: dict[str, Any],
+    meta: dict[str, Any],
+    sections: list[tuple[str, str]] | None = None,
+) -> str:
     """Brand-styled HTML body carrying the whole analysis, not just a link.
 
     Table-based and inline-styled on purpose: email clients strip <style>
@@ -119,13 +151,15 @@ def build_html(report: dict[str, str], meta: dict[str, Any]) -> str:
         "Every section was supported by the deck.</div>"
     )
 
-    sections = []
-    for key, heading, _zone in config.SECTIONS:
-        value = (report.get(key) or config.MISSING).strip()
+    blocks = []
+    for heading, value in (sections or _default_sections(report)):
         is_missing = value == config.MISSING
+        looks_bulleted = any(
+            line.strip().startswith(("-", "*", "•")) for line in value.splitlines()
+        )
         if is_missing:
             body = f'<em style="color:#8A8F98;">{esc(value)}</em>'
-        elif _field_types().get(key) == "bullets":
+        elif looks_bulleted:
             items = "".join(
                 f'<li style="margin:0 0 4px;">{esc(line.lstrip("-* ").strip())}</li>'
                 for line in value.splitlines()
@@ -134,7 +168,7 @@ def build_html(report: dict[str, str], meta: dict[str, Any]) -> str:
             body = f'<ul style="margin:0;padding-left:18px;">{items}</ul>'
         else:
             body = "<br>".join(esc(line) for line in value.splitlines() if line.strip())
-        sections.append(
+        blocks.append(
             '<tr><td style="padding:14px 0 0;">'
             f'<div style="font:600 11px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.08em;'
             f'text-transform:uppercase;color:#0A2342;">{esc(heading)}</div>'
@@ -156,11 +190,11 @@ def build_html(report: dict[str, str], meta: dict[str, Any]) -> str:
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:9px;font-family:Helvetica,Arial,sans-serif;">{facts}</table>
     {coverage}
   </td></tr>
-  <tr><td style="padding:6px 26px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{"".join(sections)}</table></td></tr>
+  <tr><td style="padding:6px 26px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">{"".join(blocks)}</table></td></tr>
   <tr><td style="padding:22px 26px 24px;">
     <div style="height:1px;background:#E3E8EF;margin-bottom:14px;"></div>
     <div style="font:400 11px/1.6 Helvetica,Arial,sans-serif;color:#8A8F98;">
-      The full one-pager PDF is attached.<br>
+      The full analyst report PDF is attached.<br>
       {esc(config.FIRM_NAME)} · {esc(config.DISCLAIMER)}
     </div>
   </td></tr>
@@ -173,8 +207,13 @@ def send_report(
     filename: str,
     report: dict[str, str],
     meta: dict[str, Any] | None = None,
+    body_sections: list[tuple[str, str]] | None = None,
 ) -> dict[str, Any]:
-    """Email the report and its PDF. Never raises — returns an outcome dict."""
+    """Email the report and its attachment. Never raises — returns an outcome dict.
+
+    `body_sections` lets a caller choose what is quoted inline as (heading, text)
+    pairs; the one-pager's own sections are used when it is omitted.
+    """
     meta = dict(meta or {})
     meta.setdefault("model", config.LLM_MODEL)
     meta.setdefault("date", date.today().isoformat())
@@ -199,14 +238,15 @@ def send_report(
             {
                 "from": sender(),
                 "to": to,
+                "reply_to": reply_to(),
                 "subject": build_subject(report, meta),
-                "html": build_html(report, meta),
-                "text": build_text(report, meta),
+                "html": build_html(report, meta, body_sections),
+                "text": build_text(report, meta, body_sections),
                 "attachments": [
                     {
                         "filename": filename,
                         "content": base64.b64encode(pdf_bytes).decode("ascii"),
-                        "content_type": "application/pdf",
+                        "content_type": _content_type(filename),
                     }
                 ],
             }

@@ -1,0 +1,465 @@
+{
+  "template_name": "TEN Capital Long-Form Analyst Report",
+  "template_version": "1.0",
+  "description": "Structure for the multi-page Word analyst report, modelled on the TEN Capital house exemplar. Risk-forward ordering: the case against the deal is stated before the case for it. Edit here rather than in code.",
+  "document": {
+    "format": "docx",
+    "font": "Open Sans",
+    "body_pt": 10.5,
+    "title_pt": 20,
+    "h1_pt": 14,
+    "h2_pt": 11.5,
+    "target_words": 6090,
+    "title_pattern": "{company_name} - Analyst Report",
+    "filename_pattern": "{company_slug}_analyst_report.docx",
+    "missing_marker": "[DATA NOT FOUND]",
+    "table_of_contents": true
+  },
+  "voice": [
+    "Write as a senior analyst who has independently re-underwritten the deal, not as a narrator of the deck.",
+    "Where the company's numbers deserve scrutiny, say so plainly and explain the discount you would apply.",
+    "Distinguish signal from evidence. A pilot, a letter of intent or a projection is not proof, and should be named as such.",
+    "Use the first person plural for recommendations ('We recommend...'), sparingly and only in the Conclusion.",
+    "No marketing register. No adjectives the evidence does not earn.",
+    "Every dollar figure, percentage and date taken from the deck is quoted verbatim."
+  ],
+  "sourcing": {
+    "deck_first": "Company-specific facts must come from the deck or supplied documents.",
+    "outside_data_allowed_in": [
+      "industry_trends",
+      "comparable_exits",
+      "competitive_analysis"
+    ],
+    "outside_data_rule": "Outside market data and comparable transactions are permitted ONLY in the sections listed above, and every such item must name its source and year inline. If you cannot name a real source, omit the item rather than inventing one.",
+    "missing_rule": "Where the deck does not support a required item, write the missing marker rather than speculating."
+  },
+  "batches": [
+    [
+      "executive_summary",
+      "key_insights",
+      "key_risks"
+    ],
+    [
+      "team",
+      "market",
+      "solution"
+    ],
+    [
+      "business_model",
+      "gtm",
+      "competition"
+    ],
+    [
+      "traction",
+      "funding",
+      "swot"
+    ],
+    [
+      "comparables",
+      "financials",
+      "capability"
+    ],
+    [
+      "success_factors",
+      "conclusion"
+    ]
+  ],
+  "sections": [
+    {
+      "number": 1,
+      "key": "executive_summary",
+      "heading": "Executive Summary",
+      "type": "prose",
+      "target_words": 320,
+      "guidance": "Three paragraphs. What the company is and who founded it; the core insight behind the product and why it works; the market size, the raise, and the single sentence a partner needs to decide whether to read on."
+    },
+    {
+      "number": 2,
+      "key": "key_insights",
+      "heading": "Key Insights",
+      "type": "lead_bullets",
+      "target_words": 430,
+      "min_items": 5,
+      "max_items": 7,
+      "guidance": "One short framing line, then five to seven insights. Each begins with a bolded claim of up to eight words, then two or three sentences of evidence. These are the reasons the deal merits attention, each anchored to a specific fact."
+    },
+    {
+      "number": 3,
+      "key": "key_risks",
+      "heading": "Key Risks",
+      "type": "subsections",
+      "target_words": 620,
+      "guidance": "One framing line, then the most consequential risks, most severe first. State each risk concretely and say what would have to be true to retire it.",
+      "subsections": [
+        {
+          "key": "risk_evidence",
+          "heading": "Evidence and Validation Risk",
+          "guidance": "How thin is the proof behind the core claim? Name the sample size, study design or pilot scale, and say what it does and does not establish."
+        },
+        {
+          "key": "risk_regulatory",
+          "heading": "Regulatory and Reimbursement Risk",
+          "guidance": "Approval or compliance pathway, who ultimately pays, and what remains unresolved. Use the missing marker if the deck is silent and the product needs one."
+        },
+        {
+          "key": "risk_execution",
+          "heading": "Execution Risk",
+          "guidance": "Team size and composition against everything that must happen at once before the next milestone."
+        },
+        {
+          "key": "risk_competitive",
+          "heading": "Competitive Response",
+          "guidance": "Who moves if this works, how fast, and what the company's defence is."
+        },
+        {
+          "key": "risk_commercial",
+          "heading": "Commercialization and Sales Cycle",
+          "guidance": "Buyer, procurement path, sales cycle length, and the gap between an enthusiastic user and a signed purchase order."
+        }
+      ]
+    },
+    {
+      "number": 4,
+      "key": "team",
+      "heading": "Team and Leadership",
+      "type": "subsections",
+      "target_words": 430,
+      "guidance": "One framing line on whether this team fits this stage.",
+      "subsections": [
+        {
+          "key": "team_founders",
+          "heading": "Founders and Executive Team",
+          "guidance": "One paragraph per named executive: name, credential, role, and the specific experience that bears on this company. Deck-sourced only."
+        },
+        {
+          "key": "team_advisors",
+          "heading": "Advisory Board",
+          "guidance": "Named advisors and what each brings. Missing marker if none are named."
+        },
+        {
+          "key": "team_assessment",
+          "heading": "Team Assessment",
+          "guidance": "The analyst's own read: where the team is strong, which function is absent, and whether that gap is acceptable at this stage or must be filled with the round."
+        }
+      ]
+    },
+    {
+      "number": 5,
+      "key": "market",
+      "heading": "Problem and Market",
+      "type": "subsections",
+      "target_words": 450,
+      "subsections": [
+        {
+          "key": "market_problem",
+          "heading": "The Problem",
+          "guidance": "The problem in the customer's terms, quantified: incidence, cost, who bears it today."
+        },
+        {
+          "key": "market_sizing",
+          "heading": "Market Sizing",
+          "guidance": "The company's TAM/SAM/SOM verbatim with its stated basis, followed by the analyst's own view of realistic near-term penetration and the discount that implies. Do not let the company's number stand unexamined."
+        },
+        {
+          "key": "market_trends",
+          "heading": "Industry Trends",
+          "guidance": "Macro trends that help or hurt. Outside market data is permitted here and must carry a named source and year."
+        }
+      ]
+    },
+    {
+      "number": 6,
+      "key": "solution",
+      "heading": "Solution and Product",
+      "type": "subsections",
+      "target_words": 420,
+      "subsections": [
+        {
+          "key": "solution_mechanism",
+          "heading": "How the Product Works",
+          "guidance": "The mechanism in plain language a non-specialist partner can follow, then the specifics: form factor, how it is delivered or deployed, how long it takes, what it costs to produce."
+        },
+        {
+          "key": "solution_applicability",
+          "heading": "Applicability and Versatility",
+          "guidance": "Breadth of use across customer types, settings or workflows, and why that breadth matters commercially."
+        },
+        {
+          "key": "solution_pathway",
+          "heading": "Regulatory or Adoption Pathway",
+          "guidance": "The route to being allowed to sell: approvals, certifications, standards, predicates, or the enterprise security and compliance gates for software."
+        }
+      ]
+    },
+    {
+      "number": 7,
+      "key": "business_model",
+      "heading": "Business Model and Unit Economics",
+      "type": "subsections",
+      "target_words": 400,
+      "subsections": [
+        {
+          "key": "model_revenue",
+          "heading": "Revenue Model",
+          "guidance": "How money is made, whether revenue recurs, and what drives expansion."
+        },
+        {
+          "key": "model_pricing",
+          "heading": "Pricing Strategy",
+          "guidance": "Price point, the value it is anchored to, and whether the customer's economics support it."
+        },
+        {
+          "key": "model_costs",
+          "heading": "Cost Structure and Margins",
+          "guidance": "Unit cost, gross margin, and how both move with volume."
+        },
+        {
+          "key": "model_payer",
+          "heading": "Reimbursement or Budget Owner",
+          "guidance": "Whose budget this comes out of and whether that budget already exists. Missing marker if unaddressed."
+        }
+      ]
+    },
+    {
+      "number": 8,
+      "key": "gtm",
+      "heading": "Go-to-Market Strategy",
+      "type": "subsections",
+      "target_words": 300,
+      "guidance": "Present go-to-market as sequenced phases, each with its own trigger and proof point.",
+      "subsections": [
+        {
+          "key": "gtm_phase1",
+          "heading": "Phase 1: Beachhead",
+          "guidance": "The first customers, why them, and how they are reached."
+        },
+        {
+          "key": "gtm_phase2",
+          "heading": "Phase 2: Evidence-Based Expansion",
+          "guidance": "What proof from phase 1 unlocks the next segment."
+        },
+        {
+          "key": "gtm_phase3",
+          "heading": "Phase 3: Scaled Distribution",
+          "guidance": "Channel, partnership or salesforce model at scale, and what it costs to build."
+        }
+      ]
+    },
+    {
+      "number": 9,
+      "key": "competition",
+      "heading": "Competitive Landscape",
+      "type": "subsections",
+      "target_words": 260,
+      "table": {
+        "key": "competitive_matrix",
+        "caption": "Competitive comparison",
+        "columns": [
+          "Option / Product",
+          "Mechanism",
+          "Efficacy or Performance",
+          "Key Limitations"
+        ],
+        "min_rows": 4,
+        "max_rows": 8,
+        "guidance": "The subject company first, then the real alternatives including the status quo and 'do nothing'. Outside knowledge of named competitors is permitted; keep each cell to a short phrase."
+      },
+      "subsections": [
+        {
+          "key": "competition_analysis",
+          "heading": "Competitive Analysis",
+          "guidance": "Short prose introducing the table and the basis of comparison."
+        },
+        {
+          "key": "competition_positioning",
+          "heading": "Competitive Positioning",
+          "guidance": "Where the company genuinely wins, where it does not, and how durable that position is."
+        }
+      ]
+    },
+    {
+      "number": 10,
+      "key": "traction",
+      "heading": "Traction and Validation",
+      "type": "subsections",
+      "target_words": 360,
+      "subsections": [
+        {
+          "key": "traction_milestones",
+          "heading": "Milestones Achieved",
+          "guidance": "Dated, verifiable milestones from the deck."
+        },
+        {
+          "key": "traction_technical",
+          "heading": "Technical and Regulatory Achievements",
+          "guidance": "Patents, clearances, certifications, pilot results, published data."
+        },
+        {
+          "key": "traction_recognition",
+          "heading": "Recognition and Validation",
+          "guidance": "Grants, awards, accelerators, named design partners, letters of intent."
+        },
+        {
+          "key": "traction_assessment",
+          "heading": "Revenue and Traction Assessment",
+          "guidance": "The analyst's read: what this traction actually proves, and the distance between it and commercial validation. Be explicit when traction is qualitative rather than revenue."
+        }
+      ]
+    },
+    {
+      "number": 11,
+      "key": "funding",
+      "heading": "Funding, Valuation, and Capital Plan",
+      "type": "subsections",
+      "target_words": 340,
+      "table": {
+        "key": "funding_history",
+        "caption": "Funding history and use of capital",
+        "columns": [
+          "Round",
+          "Capital",
+          "Key Milestones Funded"
+        ],
+        "min_rows": 2,
+        "max_rows": 6,
+        "guidance": "Prior capital (may be cumulative), the current round, and what each tranche buys. Deck-sourced only."
+      },
+      "subsections": [
+        {
+          "key": "funding_current",
+          "heading": "Current Round Details",
+          "guidance": "Instrument, size, cap or valuation, discount, rate, maturity, amount committed, named lead."
+        },
+        {
+          "key": "funding_investors",
+          "heading": "Investor Base",
+          "guidance": "Who is already on the cap table and what their participation signals."
+        },
+        {
+          "key": "funding_plan",
+          "heading": "Projected Timeline and Capital Needs",
+          "guidance": "Runway from this round against the milestone it must fund, and the next raise. Reconcile the two explicitly and say so when they do not reconcile."
+        }
+      ]
+    },
+    {
+      "number": 12,
+      "key": "swot",
+      "heading": "SWOT Analysis",
+      "type": "table_only",
+      "target_words": 260,
+      "table": {
+        "key": "swot",
+        "caption": "SWOT",
+        "columns": [
+          "Category",
+          "Assessment"
+        ],
+        "fixed_rows": [
+          "STRENGTHS",
+          "WEAKNESSES",
+          "OPPORTUNITIES",
+          "THREATS"
+        ],
+        "guidance": "One dense paragraph per category, each naming specifics rather than generic categories."
+      }
+    },
+    {
+      "number": 13,
+      "key": "comparables",
+      "heading": "Comparable Exits and Return Analysis",
+      "type": "prose_with_table",
+      "target_words": 280,
+      "table": {
+        "key": "comparable_exits",
+        "caption": "Comparable exits",
+        "columns": [
+          "Company / Product",
+          "Exit Type",
+          "Exit Valuation",
+          "Description",
+          "Year",
+          "Multiple"
+        ],
+        "min_rows": 3,
+        "max_rows": 6,
+        "guidance": "Real, named transactions in the same space. Outside knowledge is required here; every row must carry a real company, acquirer and year. Omit a row rather than invent one, and never estimate a multiple that was not reported."
+      },
+      "guidance": "Prose after the table: what these comparables imply for this company's realistic exit range, and why this company is better or worse positioned than the comparables were."
+    },
+    {
+      "number": 14,
+      "key": "financials",
+      "heading": "Financial Analysis",
+      "type": "subsections",
+      "target_words": 400,
+      "table": {
+        "key": "unit_economics",
+        "caption": "Projected unit economics",
+        "columns": [
+          "Metric",
+          "Value",
+          "Notes"
+        ],
+        "min_rows": 4,
+        "max_rows": 8,
+        "guidance": "Price, unit cost, gross margin, payback and any other driver the deck discloses. Note the basis of each figure."
+      },
+      "subsections": [
+        {
+          "key": "fin_position",
+          "heading": "Current Financial Position",
+          "guidance": "Revenue, burn, runway, cash. Missing marker where undisclosed."
+        },
+        {
+          "key": "fin_scenarios",
+          "heading": "Revenue Scenarios",
+          "guidance": "Conservative, base and upside paths with the penetration assumption each rests on. Say which the analyst finds credible."
+        },
+        {
+          "key": "fin_returns",
+          "heading": "Investor Return Analysis",
+          "guidance": "Entry valuation against the comparable exit range, the multiple that implies, and the dilution assumed to get there."
+        }
+      ]
+    },
+    {
+      "number": 15,
+      "key": "capability",
+      "heading": "Capability Assessment",
+      "type": "table_only",
+      "target_words": 200,
+      "table": {
+        "key": "capability",
+        "caption": "Capability assessment",
+        "columns": [
+          "Capability Area",
+          "Current Level",
+          "Priority",
+          "Action Needed"
+        ],
+        "min_rows": 6,
+        "max_rows": 12,
+        "guidance": "One row per function: clinical or technical development, regulatory, manufacturing or infrastructure, sales, marketing, finance, leadership, IP. Current Level is Strong / Adequate / Developing / Absent. Priority is Critical Now / Next 12 Months / Later. Action Needed is one concrete step."
+      }
+    },
+    {
+      "number": 16,
+      "key": "success_factors",
+      "heading": "Key Success Factors",
+      "type": "lead_bullets",
+      "target_words": 260,
+      "min_items": 4,
+      "max_items": 6,
+      "guidance": "The conditions that must hold for this investment to work, each with a bolded lead-in. These are testable statements, not aspirations."
+    },
+    {
+      "number": 17,
+      "key": "conclusion",
+      "heading": "Conclusion",
+      "type": "prose",
+      "target_words": 360,
+      "guidance": "Three paragraphs: the central risk stated plainly; the case for entering at this valuation despite it; and a closing recommendation naming three specific diligence priorities. This is the only section where 'We recommend' belongs."
+    }
+  ]
+}

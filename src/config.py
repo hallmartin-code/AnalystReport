@@ -46,6 +46,8 @@ EXTRAS_DIR = INPUT_DIR / "extras"
 OUTPUT_DIR = PROJECT_ROOT / "output"
 ASSETS_DIR = PROJECT_ROOT / "assets"
 FIRM_LOGO = ASSETS_DIR / "TEN_Capital_logo_footer.png"
+# House standard: the footer logo prints at 0.67in x 0.25in.
+FIRM_LOGO_HEIGHT = 0.25
 
 DECK_STEMS = ("pitchdeck",)
 DECK_SUFFIXES = (".pdf", ".pptx")
