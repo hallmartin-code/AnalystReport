@@ -257,6 +257,7 @@ def build_prompt(
         "",
         "SOURCING:",
         f"- {sourcing['deck_first']}",
+        f"- {sourcing['slide_citations']}",
         f"- {sourcing['outside_data_rule']}",
         f'- {sourcing["missing_rule"]} The missing marker is exactly "{MISSING}".',
         "",
@@ -367,7 +368,7 @@ def synthesize(
 def _request(client: Any, model: str, prompt: str, schema: dict[str, Any]) -> str:
     """One Messages call, streamed.
 
-    A 5,000-word report at high effort can exceed the SDK's 10-minute
+    A report this long at high effort can exceed the SDK's 10-minute
     non-streaming ceiling, which it refuses outright rather than risking a
     dropped connection. Streaming and collecting the final message avoids that
     without changing the result.
@@ -385,6 +386,10 @@ def _request(client: Any, model: str, prompt: str, schema: dict[str, Any]) -> st
         response = stream.get_final_message()
     if response.stop_reason == "refusal":
         raise ValueError("The model declined to process this deck.")
+    if response.stop_reason == "schema_enforcement_failed":
+        # The text never matched the schema and may be cut off. Returning nothing
+        # sends the caller to its one retry instead of parsing a fragment.
+        return ""
     for block in response.content:
         if block.type == "text":
             return block.text

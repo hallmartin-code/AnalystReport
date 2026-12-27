@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hmac
 import io
+import json
 import os
 import sys
 import tempfile
@@ -298,7 +299,12 @@ def _run_pipeline(
     if guideline_note:
         headers["X-Report-Note"] = guideline_note
 
-    return {"bytes": file_bytes, "download_name": download_name, "headers": headers}
+    return {
+        "bytes": file_bytes,
+        "download_name": download_name,
+        "headers": headers,
+        "report": report,
+    }
 
 
 def _file_response(outcome: dict[str, Any]):
@@ -368,9 +374,22 @@ def generate():
 
     if report_format != "longform":
         try:
-            return _file_response(_run_pipeline(*arguments))
+            outcome = _run_pipeline(*arguments)
         except PipelineError as error:
             return jsonify(error=error.message), error.status
+        # Keep the finished report as a completed job so the page can offer
+        # PDF and JSON re-downloads without rerunning the analysis.
+        _purge_jobs()
+        job_id = uuid.uuid4().hex
+        outcome["headers"]["X-Report-Job"] = job_id
+        with _JOBS_LOCK:
+            _JOBS[job_id] = {
+                "state": "done",
+                "created": time.time(),
+                "format": report_format,
+                "outcome": outcome,
+            }
+        return _file_response(outcome)
 
     _purge_jobs()
     job_id = uuid.uuid4().hex
@@ -379,7 +398,9 @@ def generate():
 
     def worker() -> None:
         try:
-            update = {"state": "done", "outcome": _run_pipeline(*arguments)}
+            outcome = _run_pipeline(*arguments)
+            outcome["headers"]["X-Report-Job"] = job_id
+            update = {"state": "done", "outcome": outcome}
         except PipelineError as error:
             update = {"state": "error", "error": error.message}
         except Exception as error:  # a crash must end the job, not hang it
@@ -424,6 +445,32 @@ def job_download(job_id: str):
             return jsonify(error=f"Job is {job['state']}."), 409
         outcome = job["outcome"]
     return _file_response(outcome)
+
+
+@app.get("/jobs/<job_id>/json")
+def job_json(job_id: str):
+    """Hand back the structured report (every section as text) as a JSON download."""
+    with _JOBS_LOCK:
+        job = _JOBS.get(job_id)
+        if job is None:
+            return jsonify(error="Unknown or expired job."), 404
+        if job["state"] != "done":
+            return jsonify(error=f"Job is {job['state']}."), 409
+        outcome = job["outcome"]
+    name = Path(outcome["download_name"]).stem + ".json"
+    payload = json.dumps(
+        {"format": job.get("format", ""), "report": outcome["report"]},
+        indent=2,
+        ensure_ascii=False,
+        default=str,
+    ).encode("utf-8")
+    return send_file(
+        io.BytesIO(payload),
+        mimetype="application/json",
+        as_attachment=True,
+        download_name=name,
+    )
+
 
 @app.errorhandler(RequestEntityTooLarge)
 def too_large(_error):

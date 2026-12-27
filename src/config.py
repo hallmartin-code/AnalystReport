@@ -31,10 +31,12 @@ except ModuleNotFoundError:  # pragma: no cover - optional convenience
 # override it per-run with `python main.py --client "Acme Corp"`.
 CLIENT_NAME = ""
 FIRM_NAME = "TEN Capital"
-ANALYST = "Hall Martin"
+# Printed where a byline would go. The reports are written by a model and nobody
+# signs them off, so they must not carry a person's name.
+BYLINE = "AI-generated, not reviewed by an analyst"
 
 # Model used for section synthesis. Override with ANALYST_REPORT_MODEL in .env.
-LLM_MODEL = os.getenv("ANALYST_REPORT_MODEL", "claude-opus-5")
+LLM_MODEL = os.getenv("ANALYST_REPORT_MODEL", "claude-opus-5-6")
 
 # Reasoning depth for the synthesis call: low | medium | high | xhigh | max.
 LLM_EFFORT = os.getenv("ANALYST_REPORT_EFFORT", "high")
@@ -110,4 +112,4 @@ HEADER_HEIGHT = 0.95
 FOOTER_BAND_HEIGHT = 2.10
 COLUMN_GAP = 0.22
 BAND_GAP = 0.16
-DISCLAIMER = "For informational purposes only. Not investment advice."
+DISCLAIMER = f"{BYLINE}. For informational purposes only. Not investment advice."

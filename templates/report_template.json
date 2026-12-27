@@ -1,6 +1,6 @@
 {
   "template_name": "TEN Capital Investor Analyst One-Pager",
-  "template_version": "1.0",
+  "template_version": "1.1",
   "description": "Canonical structure for every report the generator produces. Field order, zone assignment, length budgets and analysis guidance are read from this file at runtime — edit here rather than in code.",
 
   "document": {
@@ -21,10 +21,10 @@
       "note": "Not analyzed. Printed in the header band and the footer disclaimer line."
     },
     {
-      "key": "analyst",
-      "label": "Analyst",
-      "source": "config.ANALYST",
-      "note": "Not analyzed. Printed bottom-right of the header band."
+      "key": "byline",
+      "label": "Byline",
+      "source": "config.BYLINE",
+      "note": "Not analyzed. States that the report is AI-generated and unreviewed. Printed bottom-right of the header band; never a person's name."
     },
     {
       "key": "report_date",
@@ -42,7 +42,7 @@
       "key": "disclaimer",
       "label": "Disclaimer",
       "source": "config.DISCLAIMER",
-      "note": "Not analyzed. Fixed text at the foot of the commentary band."
+      "note": "Not analyzed. Fixed text at the foot of the commentary band, followed by the key to the slide citations."
     }
   ],
 
@@ -201,12 +201,12 @@
       "key": "risks",
       "label": "Risks",
       "zone": "right",
-      "type": "text",
+      "type": "bullets",
       "max_words": 60,
       "required": true,
       "min_items": 3,
-      "placeholder": "{{RISK 1: technical or execution. RISK 2: regulatory. RISK 3: commercial or financial. Prefix any risk not stated in the deck with 'Inferred:'.}}",
-      "guidance": "At least three material risks. Where the deck does not state them, infer from what it discloses and mark each inferred risk by beginning it with 'Inferred:'.",
+      "placeholder": "Inferred from the deck:\n- {{RISK 1: technical or execution [S#]}}\n- {{RISK 2: regulatory [S#]}}\n- {{RISK 3: commercial or financial [S#]}}",
+      "guidance": "At least three material risks, one per line, each beginning with '- '. Put risks the deck itself states first, under the line 'Stated in the deck:'. Put risks you infer from its disclosures under the line 'Inferred from the deck:'. Use each label at most once, omit a label with no risks under it, and do not label individual bullets. Name the specific fact each risk rests on. Call something a concentration, dependency or exposure only if the deck's own figures show it, and check the arithmetic first. Customer concentration means one or a few customers supply a large share of revenue: compare the average or largest contract with total revenue. Many small customers in a few states or regions is geographic concentration, not customer concentration.",
       "source_hint": "Risk slide if present; otherwise inferred from runway, regulatory pathway, and unaddressed go-to-market questions."
     },
     {
@@ -238,11 +238,12 @@
 
   "rules": [
     "Populate every field. A field with no support in the source renders the missing marker rather than being dropped.",
-    "Quote every dollar figure, percentage and date verbatim from the source document.",
+    "Quote every dollar figure, percentage and date verbatim from the source document. You may also calculate a figure from quoted ones; describe it as calculated or approximate and cite the slides its inputs come from.",
+    "After each figure or specific claim taken from the deck, cite its slide as [S4], or [S4, S7] for several, using the numbers in the '--- Slide N ---' markers. Cite only slides that contain the fact. Put no citations in the company name, sector or stage, and none on facts from supplemental documents.",
     "Do not introduce outside market data, comparables, or company knowledge not present in the source.",
-    "Write plain prose. No markdown headings, bold, or nested bullets — the renderer owns all formatting.",
+    "Write plain prose, with '- ' bullets only in Risks and Analyst Commentary. No markdown headings, bold, or nested bullets — the renderer owns all formatting.",
     "Respect each field's max_words: the deliverable is a single page and the renderer can shrink type but cannot add space.",
-    "Risks is the sole field where inference is permitted, and every inferred item must be prefixed 'Inferred:'."
+    "Outside Analyst Commentary, Risks is the sole field where inference is permitted, and inferred risks go under the single label 'Inferred from the deck:'."
   ],
 
   "formatting": {

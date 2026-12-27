@@ -117,6 +117,7 @@ def build_prompt(
         "- Use only facts present in the SOURCE DECK (and SUPPLEMENTAL DOCUMENTS if provided).",
         "- Length ceilings, which the single-page format makes binding:",
         length_block,
+        "- Slide citations such as [S4] do not count toward the ceilings.",
         "",
         "=== SOURCE DECK "
         f"({extracted_deck.get('source', 'deck')}, {extracted_deck.get('slide_count', 0)} slides) ===",
@@ -178,6 +179,10 @@ def _request(client: Any, model: str, prompt: str, schema: dict[str, Any]) -> st
     )
     if response.stop_reason == "refusal":
         raise ValueError("The model declined to process this deck.")
+    if response.stop_reason == "schema_enforcement_failed":
+        # The text never matched the schema and may be cut off. Returning nothing
+        # sends the caller to its one retry instead of parsing a fragment.
+        return ""
     for block in response.content:
         if block.type == "text":
             return block.text

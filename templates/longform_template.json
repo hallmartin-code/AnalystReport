@@ -1,6 +1,6 @@
 {
   "template_name": "TEN Capital Long-Form Analyst Report",
-  "template_version": "1.0",
+  "template_version": "1.1",
   "description": "Structure for the multi-page Word analyst report, modelled on the TEN Capital house exemplar. Risk-forward ordering: the case against the deal is stated before the case for it. Edit here rather than in code.",
   "document": {
     "format": "docx",
@@ -25,6 +25,7 @@
   ],
   "sourcing": {
     "deck_first": "Company-specific facts must come from the deck or supplied documents.",
+    "slide_citations": "After each figure or specific claim taken from the deck, in prose and in table cells, cite its slide as [S4], or [S4, S7] for several, using the numbers in the '--- Slide N ---' markers. Cite only slides that contain the fact. A figure you calculate from deck figures is described as calculated and cites the slides of its inputs. Put no slide citations in the company name, sector or stage, or on outside data.",
     "outside_data_allowed_in": [
       "industry_trends",
       "comparable_exits",
@@ -89,7 +90,7 @@
       "heading": "Key Risks",
       "type": "subsections",
       "target_words": 620,
-      "guidance": "One framing line, then the most consequential risks, most severe first. State each risk concretely and say what would have to be true to retire it.",
+      "guidance": "One framing line, then the most consequential risks, most severe first. State each risk concretely and say what would have to be true to retire it. Call something a concentration, dependency or exposure only if the deck's own figures show it, and check the arithmetic first. Customer concentration means one or a few customers supply a large share of revenue: compare the average or largest contract with total revenue. Many small customers in a few states or regions is geographic concentration, not customer concentration.",
       "subsections": [
         {
           "key": "risk_evidence",

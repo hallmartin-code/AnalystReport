@@ -248,10 +248,15 @@ def render_docx(
     line = document.add_paragraph()
     line.paragraph_format.space_after = Pt(14)
     run = line.add_run(
-        f"{subtitle}    |    {config.FIRM_NAME} · {config.ANALYST}    |    "
+        f"{subtitle}    |    {config.FIRM_NAME}    |    "
         f"{stamp.strftime('%B %d, %Y')}"
     )
     _set_font(run, size=9, color=MUTED)
+
+    note = document.add_paragraph()
+    note.paragraph_format.space_after = Pt(14)
+    run = note.add_run(f"{config.DISCLAIMER} [S4] = slide 4 of the deck.")
+    _set_font(run, size=8.5, italic=True, color=MUTED)
 
     if document_spec.get("table_of_contents"):
         run = document.add_paragraph().add_run("TABLE OF CONTENTS")

@@ -10,6 +10,7 @@ profiles until it fits on a single page.
 from __future__ import annotations
 
 import io
+import re
 from datetime import date
 from html import escape
 from pathlib import Path
@@ -35,6 +36,9 @@ from . import config
 PAGE_WIDTH, PAGE_HEIGHT = letter
 
 _BULLET_CHARS = "•–—"
+
+# A slide citation, e.g. "[S4]" or "[S4, S7]".
+_CITATION = re.compile(r"\s*\[S\d+(?:\s*[,–-]\s*S?\d+)*\]")
 
 # Commentary band bounds and the largest gap we will insert between sections
 # when a column has space left over.
@@ -287,11 +291,14 @@ def _body_flowables(
 
 
 def _truncate(text: str, key: str, keep: float) -> str:
-    """Trim a section to `keep` of its word budget, preserving line structure."""
+    """Trim a section to `keep` of its word budget, preserving line structure.
+
+    Slide citations do not count toward the budget, and are never split.
+    """
     if keep >= 1.0:
         return text
     budget = max(int(config.SECTION_WORD_LIMITS.get(key, 60) * keep), 8)
-    total = len(text.split())
+    total = len(_CITATION.sub("", text).split())
     if total <= budget:
         return text
 
@@ -300,12 +307,13 @@ def _truncate(text: str, key: str, keep: float) -> str:
     for line in text.splitlines():
         if used >= budget:
             break
-        words = line.split()
-        if not words:
+        if not line.strip():
             continue
-        take = words[: budget - used]
+        # Glue each citation to the word it follows, so the two travel together.
+        glued = _CITATION.sub(lambda m: "\0" + m.group().strip().replace(" ", "\0"), line)
+        take = glued.split()[: budget - used]
         used += len(take)
-        kept_lines.append(" ".join(take))
+        kept_lines.append(" ".join(take).replace("\0", " "))
     return "\n".join(kept_lines).rstrip(",;:") + "…"
 
 
@@ -361,7 +369,7 @@ def _fit_single_line(
 
     Header fields come from the model and can run long; measuring instead of
     slicing at a character count is what keeps them from colliding with the
-    right-aligned date and analyst block.
+    right-aligned date and byline block.
     """
     while size > min_size and canvas.stringWidth(text, font, size) > max_width:
         size -= 0.2
@@ -393,12 +401,12 @@ def _draw_header(canvas, report: dict[str, str], logo: bytes | None, stamp: date
     # left-aligned company name and sector tag actually have.
     right = PAGE_WIDTH - margin - 14
     date_text = stamp.strftime("%d %B %Y")
-    analyst_text = f"Analyst: {config.ANALYST}"
+    byline = config.BYLINE
     stack_width = max(
         canvas.stringWidth(date_text, config.BOLD_FONT, 8.6),
         canvas.stringWidth(config.FIRM_NAME, config.BASE_FONT, 8.0),
     )
-    analyst_width = canvas.stringWidth(analyst_text, config.BASE_FONT, 8.0)
+    byline_width = canvas.stringWidth(byline, config.BASE_FONT, 8.0)
 
     company = report.get("company_name") or "Unnamed Company"
     size = 20 if len(company) <= 26 else 17 if len(company) <= 38 else 14
@@ -417,7 +425,7 @@ def _draw_header(canvas, report: dict[str, str], logo: bytes | None, stamp: date
         tag or config.MISSING,
         config.BASE_FONT,
         8.2,
-        right - analyst_width - 16 - text_x,
+        right - byline_width - 16 - text_x,
         min_size=6.4,
     )
     canvas.setFont(config.BASE_FONT, tag_size)
@@ -430,7 +438,7 @@ def _draw_header(canvas, report: dict[str, str], logo: bytes | None, stamp: date
     canvas.setFont(config.BASE_FONT, 8.0)
     canvas.setFillColor(HexColor("#B9C6D8"))
     canvas.drawRightString(right, bottom + height - 36, config.FIRM_NAME)
-    canvas.drawRightString(right, bottom + 13, analyst_text)
+    canvas.drawRightString(right, bottom + 13, byline)
 
 
 def _draw_logo_chip(canvas, logo: bytes, x: float, band_bottom: float, band_height: float) -> float:
@@ -480,7 +488,11 @@ def _draw_footer(canvas, band_height: float) -> None:
 
     canvas.setFont(config.BASE_FONT, 6.8)
     canvas.setFillColor(HexColor(config.MUTED))
-    canvas.drawString(margin + 10, margin + 10, f"{config.FIRM_NAME} · {config.DISCLAIMER}")
+    canvas.drawString(
+        margin + 10,
+        margin + 10,
+        f"{config.FIRM_NAME} · {config.DISCLAIMER} [S4] = slide 4 of the deck.",
+    )
 
     if config.FIRM_LOGO.exists():
         try:

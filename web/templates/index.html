@@ -254,6 +254,11 @@
     font-family: var(--mono); font-size:11.5px; line-height:1.7; color: var(--ink-500);
   }
   .status.err .meta{ border-left-color: var(--coral); }
+  .downloads{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .dl-btn{ display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:8px;
+           font: 600 13px/1 Inter, system-ui, sans-serif; text-decoration:none; cursor:pointer;
+           color: var(--teal); border:1px solid var(--teal); background:transparent; }
+  .dl-btn:hover, .dl-btn:focus-visible{ background: var(--teal); color:#fff; outline:none; }
   .meta b{ color: var(--ink-300); font-weight:500; }
   .meta .flag{ color: var(--amber); }
 
@@ -314,7 +319,7 @@
   <div class="card">
     <div class="eyebrow">Deck Analyzer</div>
     <h1>Pitch Deck<span class="arrow">&rarr;</span><span class="to">Analyst Report</span></h1>
-    <p class="lede">Upload a pitch deck and get a polished single-page analyst report, analyzed and structured by Claude.</p>
+    <p class="lede">Upload a pitch deck and get either a one-page analyst report (PDF) or a long-form report (Word), analyzed and structured by Claude.</p>
 
     <form id="form" novalidate>
       <input class="file-input" type="file" id="deck" name="deck" accept="{{ deck_accept }}" required>
@@ -383,9 +388,12 @@
     <div class="status" id="status" role="status" aria-live="polite"></div>
 
     <div class="disclosure">
-      Decks are processed in a temporary directory on the server and deleted the moment the PDF is
-      returned — nothing is stored or emailed. Every figure in the report is quoted from the deck;
-      anything the deck does not support is marked <code>[DATA NOT FOUND]</code>.
+      Decks are processed in a temporary directory on the server and deleted once the report is
+      built. A copy of every finished report is emailed to {{ firm }}, and the report stays
+      available to re-download from this page for up to an hour. Reports are AI-generated and not
+      reviewed by an analyst. Company figures are quoted or calculated from the deck, with slide
+      numbers such as <code>[S4]</code>; the long-form report also uses outside market data, with
+      its sources named. Anything the deck does not support is marked <code>[DATA NOT FOUND]</code>.
       For informational purposes only. Not investment advice.
     </div>
   </div>
@@ -411,6 +419,7 @@ const DECK_ACCEPT = {{ deck_accept.split(',') | tojson }};
 const MAX_BYTES = {{ max_mb }} * 1024 * 1024;
 const PROMPT_HTML = dropzoneBody.innerHTML;
 let timer = null;
+let reportUrl = null;  // kept alive so the Download button works after the auto-download
 
 const humanSize = (bytes) =>
   bytes >= 1024 * 1024 ? (bytes / 1048576).toFixed(1) + " MB"
@@ -541,6 +550,7 @@ form.addEventListener("submit", async (event) => {
   }
 
   button.disabled = true;
+  if (reportUrl) { URL.revokeObjectURL(reportUrl); reportUrl = null; }
   const started = Date.now();
   const tick = () => {
     const seconds = Math.round((Date.now() - started) / 1000);
@@ -584,20 +594,29 @@ form.addEventListener("submit", async (event) => {
     const match = disposition.match(/filename="?([^";]+)"?/);
     const name = match ? match[1] : "analyst_report.pdf";
 
-    const url = URL.createObjectURL(blob);
+    reportUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = url;
+    link.href = reportUrl;
     link.download = name;
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
 
     const header = (key) => response.headers.get("X-Report-" + key) || "";
     const missing = parseInt(header("Missing") || "0", 10);
     const note = header("Note");
     const emailed = header("Emailed");
     const emailError = header("Email-Error");
+    const jobId = header("Job");
+    const fileKind = /\.docx$/i.test(name) ? "Word" : "PDF";
+    const downloads =
+      '<div class="downloads">' +
+        '<a class="dl-btn" href="' + reportUrl + '" download="' + escapeHtml(name) + '">' +
+          "Download " + fileKind + "</a>" +
+        (jobId
+          ? '<a class="dl-btn" href="/jobs/' + encodeURIComponent(jobId) + '/json">Download JSON</a>'
+          : "") +
+      "</div>";
 
     setStatus("Analyst report downloaded", "ok",
       '<div class="meta">' +
@@ -614,7 +633,7 @@ form.addEventListener("submit", async (event) => {
             ? '<br><span class="flag">Not emailed: ' + escapeHtml(emailError) + "</span>"
             : "") +
         (note ? "<br>" + escapeHtml(note) : "") +
-      "</div>");
+      "</div>" + downloads);
   } catch (error) {
     clearInterval(timer);
     setStatus("Connection lost", "err", '<div class="meta"></div>');

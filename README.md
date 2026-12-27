@@ -1,7 +1,15 @@
 # Investor Analyst Report Generator
 
-Turns an investor pitch deck into a one-page, institutional-style analyst report PDF,
-structured according to an equity-research guideline document.
+Turns an investor pitch deck into either a one-page, institutional-style analyst report PDF
+(11 sections) or a long-form Word report (17 sections), structured according to an
+equity-research guideline document. Figures are quoted or calculated from the deck
+and carry slide numbers (`[S4]` = slide 4); gaps are marked `[DATA NOT FOUND]`. Every report is
+labelled as AI-generated and not reviewed by an analyst.
+
+In the web app the report downloads automatically, and the results panel also has
+**Download PDF** (or **Download Word**) and **Download JSON** buttons, so it can be fetched
+again without rerunning. Finished reports are held in server memory for up to an hour for
+this; a copy of every report is also emailed to TEN (see *Emailed results*).
 
 ```
 inputs/pitchdeck.pdf ─┐
@@ -24,7 +32,7 @@ then confirm it reaches the API — this spends no tokens:
 
 ```bash
 python main.py --check-api
-# API reachable  Claude Opus 5 (claude-opus-5)
+# API reachable  Claude Opus 5.6 (claude-opus-5-6)
 ```
 
 ## Inputs
@@ -46,7 +54,7 @@ python main.py --dry-run                  # render the layout, no API call
 python main.py --deck path/to/deck.pptx --guideline path/to/guide.docx
 ```
 
-Useful flags: `--format onepager|longform|both`, `--out PATH`, `--model claude-opus-5`,
+Useful flags: `--format onepager|longform|both`, `--out PATH`, `--model claude-opus-5-6`,
 `--no-logo`, `--extras DIR`, `--emit-template`, `--no-email`, `--check-api`.
 
 Exit codes: `0` success, `1` input or synthesis failure, `2` rendered but spilled past one page.
@@ -87,7 +95,7 @@ The same extracted deck feeds two different deliverables.
 | Output | `.pdf`, exactly one page | `.docx`, multi-page |
 | Structure | 11 sections | 17 sections with subsections |
 | Tables | none | 6 (competitive, funding, SWOT, comparable exits, unit economics, capability) |
-| Length | ~600 words | ~5,000 words |
+| Length | ~600 words | ~6,090 words |
 | Sourcing | Deck only | Deck, plus named outside comparables and market data in three sections |
 | Stance | States what the deck supports | Re-underwrites the deal and discounts the company's own claims |
 | Use | Fast screen | Partner-ready analysis |
@@ -110,7 +118,7 @@ one-pager and are worth knowing:
 call exceeds the API's grammar-compilation limit, and a narrower call also writes better.
 Each batch carries only the sections it must fill plus the text earlier batches already
 produced, so later sections stay consistent with the figures and judgements in the
-earlier ones. The call is streamed, since a 5,000-word report at high effort can exceed
+earlier ones. The call is streamed, since a 6,090-word report at high effort can exceed
 the SDK's 10-minute non-streaming ceiling. Expect 3–6 minutes end to end.
 
 **Outside data is permitted, but fenced.** Comparable exits and industry trends require
@@ -176,7 +184,7 @@ Service variables:
 |---|---|---|
 | `ANTHROPIC_API_KEY` | **yes** | Without it `/generate` returns 503 rather than failing mid-run |
 | `APP_PASSWORD` | recommended | Any Railway URL is public; setting this adds a password field to the form |
-| `ANALYST_REPORT_MODEL` | no | Defaults to `claude-opus-5` |
+| `ANALYST_REPORT_MODEL` | no | Defaults to `claude-opus-5-6` |
 | `ANALYST_REPORT_EFFORT` | no | `low`–`max`, defaults to `high` |
 | `MAX_UPLOAD_MB` | no | Defaults to 40 |
 | `RESEND_API_KEY` | for email | Omit to skip delivery; the report still generates |
@@ -198,12 +206,12 @@ company name is taken from the deck itself; `--client` overrides both. Set it in
 `output/<Client_Name>_analyst_report.pdf` — US Letter, portrait, exactly one page:
 
 - **Header band** (navy): logo extracted from the deck, company name, sector · stage,
-  date, firm and analyst.
+  date, firm, and an "AI-generated, not reviewed by an analyst" line.
 - **Left column**: Investment Thesis, Business Overview, Market Opportunity,
   Financial Snapshot, Key Metrics / KPIs.
 - **Right column**: Team, Competitive Landscape, Use of Funds, Risks, Valuation / Deal Terms.
 - **Footer band**: Analyst Commentary across the full width, plus the TEN Capital
-  disclaimer and logo.
+  disclaimer, the key to the slide citations, and the logo.
 
 Anything the deck does not support is rendered as `[DATA NOT FOUND]` in italic grey —
 visible, never silently dropped. The CLI prints a per-section filled/missing table after
@@ -271,13 +279,13 @@ python -c "from src import analyzer, renderer; renderer.render_report(analyzer.p
 
 ## Model
 
-Section synthesis uses `claude-opus-5` via the Messages API with structured outputs, so
+Section synthesis uses `claude-opus-5-6` via the Messages API with structured outputs, so
 the response is schema-validated rather than scraped from prose. Override with
 `--model` or `ANALYST_REPORT_MODEL` in `.env`. On malformed JSON the analyzer retries
 once with a stricter instruction before failing.
 
 The system prompt constrains the model to facts present in the extracted deck text —
-figures, percentages and dates are quoted verbatim, and unsupported fields return
-`[DATA NOT FOUND]` rather than being inferred. The one exception is the Risks section,
+figures, percentages and dates are quoted verbatim or calculated from quoted figures, each with
+its slide number, and unsupported fields return `[DATA NOT FOUND]` rather than being inferred. The one exception is the Risks section,
 where the guideline calls for at least three material risks: inferred risks are allowed
-there and are prefixed `Inferred:` so a reader can tell them from stated ones.
+there and are grouped under one `Inferred from the deck:` label, apart from stated ones.

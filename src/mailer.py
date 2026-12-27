@@ -110,7 +110,7 @@ def build_text(
     for heading, value in (sections or _default_sections(report)):
         lines += [heading.upper(), value, ""]
     lines.append("The full analyst report PDF is attached.")
-    lines.append(f"{config.FIRM_NAME} · {config.DISCLAIMER}")
+    lines.append(f"{config.FIRM_NAME} · {config.DISCLAIMER} [S4] = slide 4 of the deck.")
     return "\n".join(lines)
 
 
@@ -161,7 +161,10 @@ def build_html(
             body = f'<em style="color:#8A8F98;">{esc(value)}</em>'
         elif looks_bulleted:
             items = "".join(
-                f'<li style="margin:0 0 4px;">{esc(line.lstrip("-* ").strip())}</li>'
+                f'<li style="margin:0 0 4px;">{esc(line.strip().lstrip("-*• "))}</li>'
+                if line.strip().startswith(("-", "*", "•"))
+                # A label above the bullets, e.g. "Inferred from the deck:".
+                else f'<li style="margin:0 0 4px -18px;list-style:none;">{esc(line.strip())}</li>'
                 for line in value.splitlines()
                 if line.strip()
             )
@@ -195,7 +198,7 @@ def build_html(
     <div style="height:1px;background:#E3E8EF;margin-bottom:14px;"></div>
     <div style="font:400 11px/1.6 Helvetica,Arial,sans-serif;color:#8A8F98;">
       The full analyst report PDF is attached.<br>
-      {esc(config.FIRM_NAME)} · {esc(config.DISCLAIMER)}
+      {esc(config.FIRM_NAME)} · {esc(config.DISCLAIMER)} [S4] = slide 4 of the deck.
     </div>
   </td></tr>
 </table>
